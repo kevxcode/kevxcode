@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 144" width="1280" height="144" fill="none" role="img" aria-label="Think. Build. Improve. Repeat. — KEVXCODE">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="144" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#07101F"/>
+      <stop offset="0.55" stop-color="#091426"/>
+      <stop offset="1" stop-color="#0C1730"/>
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="0.12" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="0.88" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#6366F1" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="420" y1="40" x2="860" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#CFE3FF"/>
+      <stop offset="1" stop-color="#8EC5FF"/>
+    </linearGradient>
+    <linearGradient id="border" x1="0" y1="0" x2="1280" y2="144" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.45"/>
+      <stop offset="0.5" stop-color="#263750" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#818CF8" stop-opacity="0.45"/>
+    </linearGradient>
+    <clipPath id="clip">
+      <rect x="1" y="1" width="1278" height="142" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <rect x="1" y="1" width="1278" height="142" rx="24" fill="url(#bg)"/>
+  <g clip-path="url(#clip)">
+    <rect x="1" y="1" width="1278" height="142" fill="url(#glowLeft)"/>
+    <rect x="1" y="1" width="1278" height="142" fill="url(#glowRight)"/>
+    <rect x="1" y="1" width="1278" height="1.5" fill="#FFFFFF" fill-opacity="0.06"/>
+  </g>
+  <rect x="1.75" y="1.75" width="1276.5" height="140.5" rx="23.25" stroke="url(#border)" stroke-width="1.5"/>
+
+  <text x="640" y="66" text-anchor="middle" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="31" font-weight="700" letter-spacing="0.2" fill="url(#titleGrad)">“Think. Build. Improve. Repeat.”</text>
+  <text x="640" y="101" text-anchor="middle" font-family="'Cascadia Code', 'JetBrains Mono', Consolas, monospace" font-size="12.5" letter-spacing="2.8" fill="#7C8DA8">KEVXCODE · BUILDING IDEAS INTO REALITY</text>
+
+  <circle cx="104" cy="73" r="3" fill="#38BDF8" opacity="0.65">
+    <animate attributeName="opacity" values="0.65;0.2;0.65" dur="4.2s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="1176" cy="73" r="3" fill="#818CF8" opacity="0.65">
+    <animate attributeName="opacity" values="0.65;0.2;0.65" dur="4.8s" repeatCount="indefinite"/>
+  </circle>
+</svg>

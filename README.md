@@ -1,95 +1,71 @@
- <div align="center">
-
-# KEVXCODE
-
-### SOFTWARE DEVELOPER · CREATOR · BUILDER
-
-<img src="https://capsule-render.vercel.app/api?type=waving&height=200&color=0:050505,50:111827,100:2563EB&text=KEVXCODE&fontColor=FFFFFF&fontSize=55&fontAlignY=38&desc=Building%20Ideas%20Into%20Reality&descAlignY=60&descSize=17&animation=fadeIn" width="100%" />
-
-[![GitHub](https://img.shields.io/badge/GitHub-Profile-181717?style=for-the-badge&logo=github)](https://github.com/kevxcode)
-[![X](https://img.shields.io/badge/X-Follow-000000?style=for-the-badge&logo=x)](https://x.com/kevindepro10)
-[![YouTube](https://img.shields.io/badge/YouTube-Subscribe-FF0000?style=for-the-badge&logo=youtube)](https://www.youtube.com/@KevXCode-89583)
-
+<div align="center">
+  <img src="assets/banner.svg" alt="KEVXCODE — Software Developer · Creator · Builder" width="100%" />
 </div>
 
----
+<p align="center">
+  <code>Software Development</code> · <code>AI &amp; Automation</code> · <code>Desktop Apps</code> · <code>Web &amp; 3D</code> · <code>Game Development</code>
+</p>
 
-## `> About Me`
+## 01 · About
 
-```yaml
-username: KevXCode
-role: Software Developer
-focus:
-  - Software Development
-  - AI & Automation
-  - Desktop Applications
-  - Game Development
-  - Web Development
-mindset: Build. Create. Improve. Repeat.
-```
+Hey, I'm **Kevin** — a developer who learns by building. I turn ideas into apps, websites, games, and tools, then keep refining them until they feel right.
 
-I'm a developer who enjoys building applications, experimenting with new technologies, and turning creative ideas into real projects.
+My playground sits between **software, AI, automation, desktop apps, 3D, and the web**. You'll find everything across my two GitHub accounts: [**@kevxcode**](https://github.com/kevxcode) and [**@kevindepro10-cool**](https://github.com/kevindepro10-cool).
 
-My goal is to create powerful, modern and useful software.
+> **Think. Build. Improve. Repeat.**
 
-## `> Tech Stack`
+## 02 · Featured work
 
-**Languages**
+Four projects I've built recently — from a Windows desktop companion and an interactive 3D controller to a hand-curated directory of the web's best corners.
 
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![CSharp](https://img.shields.io/badge/C%23-68217A?style=for-the-badge&logo=csharp&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+<p align="center">
+  <a href="https://github.com/kevindepro10-cool/kevinhop">
+    <img src="assets/project-kevin-hop.svg" alt="kevin hop — a Windows desktop companion for OpenCode, release v1.1.0" width="100%" />
+  </a>
+</p>
 
-**Tools & Platforms**
+<p align="center">
+  <a href="https://github.com/kevindepro10-cool/dualsense-studio">
+    <img src="assets/project-dualsense-studio.svg" alt="DualSense 3D Studio — an interactive 3D DualSense controller in the browser, built with Three.js and Vite" width="100%" />
+  </a>
+</p>
 
-![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
-![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
-![VS Code](https://img.shields.io/badge/VS_Code-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)
-![IntelliJ IDEA](https://img.shields.io/badge/IntelliJ_IDEA-000000?style=for-the-badge&logo=intellijidea&logoColor=white)
-![Windows](https://img.shields.io/badge/Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)
+<p align="center">
+  <a href="https://github.com/kevxcode/awesome-websites">
+    <img src="assets/project-awesome-websites.svg" alt="awesome-websites — a hand-curated directory of 139 useful, inspiring, and trustworthy websites in ten categories" width="100%" />
+  </a>
+</p>
 
-## `> What I Do`
+<p align="center">
+  <a href="https://github.com/kevxcode/GitHub-Balance-Tracker">
+    <img src="assets/project-balance-tracker.svg" alt="GitHub-Balance-Tracker — a daily visual log of GitWorth estimates for both accounts" width="100%" />
+  </a>
+</p>
 
-| Area | Focus |
-|---|---|
-| 💻 Development | Modern applications & software |
-| 🤖 Artificial Intelligence | AI tools, agents & automation |
-| 🌐 Web Development | Websites, dashboards & platforms |
-| 🎮 Game Development | Game concepts & interactive systems |
-| ⚙️ Automation | Scripts, utilities & productivity tools |
+## 03 · Toolbox
 
-## `> GitHub Statistics`
+<p align="center">
+  <sub><b>LANGUAGES</b></sub><br />
+  <img src="https://skillicons.dev/icons?i=html,css,js,python,java,cs,go,lua&perline=8" alt="HTML, CSS, JavaScript, Python, Java, C#, Go, Lua" />
+</p>
 
-<div align="center">
+<p align="center">
+  <sub><b>TOOLS &amp; PLATFORMS</b></sub><br />
+  <img src="https://skillicons.dev/icons?i=git,github,vscode,idea,pycharm,visualstudio,nodejs,vite,threejs,unity,blender,windows,linux,powershell&perline=14" alt="Git, GitHub, VS Code, IntelliJ IDEA, PyCharm, Visual Studio, Node.js, Vite, Three.js, Unity, Blender, Windows, Linux, PowerShell" />
+</p>
 
-<img width="49%" src="https://github-readme-stats.vercel.app/api?username=kevxcode&show_icons=true&theme=transparent&hide_border=true&title_color=3B82F6&icon_color=3B82F6&text_color=FFFFFF" />
+A few things I reach for all the time: **Python** for tools and desktop apps, **JavaScript** for the web, **Three.js + Vite** for 3D, and **Unity + Blender** for games and visuals.
 
-<img width="49%" src="https://github-readme-stats.vercel.app/api/top-langs/?username=kevxcode&layout=compact&theme=transparent&hide_border=true&title_color=3B82F6&text_color=FFFFFF" />
+## 04 · Let's connect
 
-<img width="95%" src="https://github-readme-streak-stats.herokuapp.com/?user=kevxcode&theme=transparent&hide_border=true&ring=3B82F6&fire=3B82F6&currStreakLabel=3B82F6" />
+I share what I build — new projects, experiments, and the occasional behind-the-scenes — on X and YouTube. Come say hi.
 
-</div>
-
-## `> Contribution Activity`
-
-<div align="center">
-
-<img src="https://github-readme-activity-graph.vercel.app/graph?username=kevxcode&theme=react-dark&hide_border=true&area=true&color=3B82F6" width="100%" />
-
-</div>
-
-## `> Connect With Me`
+<p align="center">
+  <a href="https://github.com/kevxcode"><img src="https://img.shields.io/badge/GitHub-kevxcode-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub — kevxcode" /></a>
+  <a href="https://x.com/kevindepro10"><img src="https://img.shields.io/badge/X-@kevindepro10-000000?style=for-the-badge&amp;logo=x&amp;logoColor=white" alt="X — @kevindepro10" /></a>
+  <a href="https://www.youtube.com/@KevXCode-89583"><img src="https://img.shields.io/badge/YouTube-KevXCode-FF0000?style=for-the-badge&amp;logo=youtube&amp;logoColor=white" alt="YouTube — KevXCode" /></a>
+</p>
 
 <div align="center">
-
-[![X](https://img.shields.io/badge/X-@kevindepro10-black?style=for-the-badge&logo=x)](https://x.com/kevindepro10)
-[![YouTube](https://img.shields.io/badge/YouTube-KevXCode-red?style=for-the-badge&logo=youtube)](https://www.youtube.com/@KevXCode-89583)
-
-### Building something great, one project at a time.
-
-<img src="https://capsule-render.vercel.app/api?type=waving&height=100&color=0:2563EB,50:111827,100:050505&section=footer" width="100%" />
-
+  <img src="assets/footer.svg" alt="Think. Build. Improve. Repeat. — KEVXCODE" width="100%" />
 </div>
