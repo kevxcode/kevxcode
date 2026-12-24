@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/report-hero.svg" width="100%" alt="KEVXCODE — field report 2026: Software Developer, Creator, Builder. 71 contributions across both accounts in the last 12 months, 18 active days, a 7 day longest streak." />
+  <img src="assets/xmas-hero.svg" width="100%" alt="KEVXCODE — winter report 2026, Merry Christmas: Software Developer, Creator, Builder. 71 contributions across both accounts in the last 12 months, 18 active days, a 7 day longest streak." />
 </div>
 
 <p align="center">
@@ -10,16 +10,16 @@
 
 ## Contribution log
 
-<p align="center"><sub>Both accounts combined — <b>@kevxcode</b> and <b>@kevindepro10-cool</b> — over the last twelve months. Generated from live GitHub data.</sub></p>
+<p align="center"><sub>Both accounts combined — <b>@kevxcode</b> and <b>@kevindepro10-cool</b> — over the last twelve months. Wrapped up for Christmas from live GitHub data.</sub></p>
 
 <div align="center">
-  <img src="assets/report-contributions.svg" width="100%" alt="Contribution log: 71 combined contributions from both accounts across the last 12 months, 18 active days, a 7 day longest streak, best day 14 contributions on 20 December, 55 of 71 contributions in December, plus a day-by-day heatmap, cumulative curve and last 7 days bar chart." />
+  <img src="assets/xmas-contributions.svg" width="100%" alt="Winter contribution log: 71 combined contributions from both accounts across the last 12 months, 18 active days, a 7 day longest streak, best day 14 contributions on 20 December, 55 of 71 contributions in December, plus a day-by-day heatmap, cumulative curve and last 7 days bar chart." />
 </div>
 
 ## Language mix
 
 <div align="center">
-  <img src="assets/report-languages.svg" width="100%" alt="Language mix by bytes across public code on both accounts: HTML 45.4 percent, Python 35.8 percent, JavaScript 10.7 percent, CSS 6.4 percent, PowerShell 1.5 percent, other 0.2 percent." />
+  <img src="assets/xmas-languages.svg" width="100%" alt="Language mix by bytes across public code on both accounts: HTML 45.4 percent, Python 35.8 percent, JavaScript 10.7 percent, CSS 6.4 percent, PowerShell 1.5 percent, other 0.2 percent." />
 </div>
 
 ## Selected work
@@ -53,11 +53,11 @@
 ## Toolkit
 
 <div align="center">
-  <img src="assets/report-toolkit.svg" width="100%" alt="Toolkit. Languages: HTML, CSS, JavaScript, Python, Java, C#, Go, Lua, Bash. Tools: Git, GitHub, VS Code, Visual Studio, Node.js, Vite, Three.js. Platforms and creative: Unity, Blender, Windows, Linux, PowerShell." />
+  <img src="assets/xmas-toolkit.svg" width="100%" alt="Toolkit. Languages: HTML, CSS, JavaScript, Python, Java, C#, Go, Lua, Bash. Tools: Git, GitHub, VS Code, Visual Studio, Node.js, Vite, Three.js. Platforms and creative: Unity, Blender, Windows, Linux, PowerShell." />
 </div>
 
 <p align="center"><sub>There's always another build in progress. Follow the log on <a href="https://x.com/kevindepro10">X</a> and <a href="https://www.youtube.com/@KevXCode-89583">YouTube</a>, or open the second save file at <a href="https://github.com/kevindepro10-cool">@kevindepro10-cool</a>.</sub></p>
 
 <div align="center">
-  <img src="assets/report-footer.svg" width="100%" alt="Think. Build. Improve. Repeat. — KevXCode field report, issue 2026" />
+  <img src="assets/xmas-footer.svg" width="100%" alt="Think. Build. Improve. Repeat. Merry Christmas and a Happy New Year. — KevXCode winter report, issue 2026" />
 </div>
