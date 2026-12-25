@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the live @kevxcode profile graphics (SVGs) and refresh the hero stats.
 
-Runs daily via GitHub Actions. Shows @kevxcode only everywhere: contribution
+Runs daily via OpenCode automation. Shows @kevxcode only everywhere: contribution
 log, activity overview, language mix, hero stats and footer date. Uses only the
 public GitHub API and the Python standard library.
 """

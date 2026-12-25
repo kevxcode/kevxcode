@@ -10,7 +10,7 @@
 
 ## Contribution log
 
-<p align="center"><sub>Live from <b>@kevxcode</b> only — refreshed automatically every day by GitHub Actions. Wrapped up for Christmas from live GitHub data.</sub></p>
+<p align="center"><sub>Live from <b>@kevxcode</b> only — refreshed automatically every day via OpenCode automation. Wrapped up for Christmas from live GitHub data.</sub></p>
 
 <div align="center">
   <img src="assets/xmas-contributions.svg" width="100%" alt="Live contribution log for @kevxcode — auto-refreshed daily: contributions heatmap over the last 12 months, last 7 days, contributed kevxcode repositories and an activity overview radar for commits, code review, issues and pull requests." />
@@ -18,7 +18,7 @@
 
 ## Language mix
 
-<p align="center"><sub>Public code from <b>@kevxcode</b> only — refreshed automatically every day by GitHub Actions.</sub></p>
+<p align="center"><sub>Public code from <b>@kevxcode</b> only — refreshed automatically every day via OpenCode automation.</sub></p>
 
 <div align="center">
   <img src="assets/xmas-languages.svg" width="100%" alt="Live language mix by bytes across public code in @kevxcode repositories — auto-refreshed daily." />
