@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the live @kevxcode contribution log (SVG) and refresh the hero stats.
+"""Generate the live @kevxcode profile graphics (SVGs) and refresh the hero stats.
 
-Runs daily via GitHub Actions. Uses only the public GitHub GraphQL API and the
-Python standard library.
+Runs daily via GitHub Actions. Shows @kevxcode only everywhere: contribution
+log, activity overview, language mix, hero stats and footer date. Uses only the
+public GitHub API and the Python standard library.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import html
 import json
+import math
 import os
 import re
 import sys
@@ -22,7 +24,9 @@ LOGIN = "kevxcode"
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 CONTRIB_PATH = ASSETS / "xmas-contributions.svg"
+LANG_PATH = ASSETS / "xmas-languages.svg"
 HERO_PATH = ASSETS / "xmas-hero.svg"
+FOOTER_PATH = ASSETS / "xmas-footer.svg"
 
 # Festive palette
 BG1, BG2 = "#143D2E", "#0C2B21"
@@ -108,6 +112,49 @@ def fetch_contributions(token: str) -> dict:
     if not user:
         raise SystemExit(f"GitHub user {LOGIN!r} not found")
     return user["contributionsCollection"]
+
+
+def api_get(token: str, path: str):
+    req = urllib.request.Request(
+        "https://api.github.com" + path,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "kevxcode-contribution-log",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def fetch_languages(token: str) -> dict:
+    """Aggregate language bytes across public non-fork repositories of @kevxcode only."""
+    repos = []
+    page = 1
+    while True:
+        batch = api_get(token, f"/users/{LOGIN}/repos?per_page=100&page={page}&type=owner&sort=pushed")
+        repos.extend(batch)
+        if len(batch) < 100:
+            break
+        page += 1
+    public_non_fork = [
+        r for r in repos
+        if not r.get("fork") and (r.get("owner") or {}).get("login", "").lower() == LOGIN.lower()
+    ]
+    totals: dict[str, int] = defaultdict(int)
+    code_repos = 0
+    for repo in public_non_fork:
+        langs = api_get(token, f"/repos/{repo['full_name']}/languages") or {}
+        if langs:
+            code_repos += 1
+        for name, amount in langs.items():
+            totals[name] += int(amount)
+    rows = sorted(totals.items(), key=lambda item: (-item[1], item[0].lower()))
+    return {
+        "repo_count": len(public_non_fork),
+        "code_repo_count": code_repos,
+        "bytes": rows,
+    }
 
 
 def split_percentages(values: dict[str, int]) -> dict[str, int]:
@@ -707,6 +754,201 @@ def render_svg(stats: dict) -> str:
     return "".join(parts)
 
 
+LANG_COLORS = ["#1B5E45", "#C21F2F", "#D9A13B", "#9C5A2E", "#3E7C96", "#A8A395"]
+
+
+def format_bytes(n: int) -> str:
+    if n >= 1024 * 1024:
+        return f"{n / (1024 * 1024):.2f} MB"
+    if n >= 1024:
+        return f"{n / 1024:.1f} KB"
+    return f"{n} B"
+
+
+def format_grouped(n: int) -> str:
+    return f"{n:,}".replace(",", " ")
+
+
+def language_rows(data: dict) -> tuple[list[dict], int]:
+    rows = list(data.get("bytes") or [])
+    total = sum(amount for _, amount in rows)
+    if len(rows) > 6:
+        head = rows[:5]
+        rest = sum(amount for _, amount in rows[5:])
+        rows = head + [("Other", rest)]
+    display = []
+    for i, (name, amount) in enumerate(rows):
+        pct = (amount / total * 100) if total else 0
+        color = LANG_COLORS[i] if i < len(LANG_COLORS) else LANG_COLORS[-1]
+        display.append({"name": name, "bytes": amount, "pct": pct, "color": color})
+    return display, total
+
+
+def holly_group(x: float, y: float, rotation: float, scale: float = 0.92) -> str:
+    return (
+        f'<g transform="translate({fmt(x)} {fmt(y)}) rotate({fmt(rotation)}) scale({fmt(scale)})">'
+        '<g transform="rotate(-27)"><path d="M0 0C10 11 30 14 46 4C34 -5 14 -9 0 0Z" fill="#1B5E45"/>'
+        '<path d="M6 2C18 5 28 5 38 3" stroke="#0C2B21" stroke-width="1.3" fill="none" opacity="0.55"/></g>'
+        '<g transform="rotate(27)"><path d="M0 0C10 -11 30 -14 46 -4C34 5 14 9 0 0Z" fill="#1B5E45"/>'
+        '<path d="M6 -2C18 -5 28 -5 38 -3" stroke="#0C2B21" stroke-width="1.3" fill="none" opacity="0.55"/></g>'
+        '<circle cx="-3" cy="0" r="5.2" fill="#C21F2F"/><circle cx="5.5" cy="-5" r="4.8" fill="#C21F2F"/>'
+        '<circle cx="5.5" cy="6" r="4.4" fill="#C21F2F"/>'
+        '<circle cx="-4.5" cy="-1.5" r="1.5" fill="#F06972" opacity="0.85"/>'
+        '<circle cx="4" cy="-6.5" r="1.3" fill="#F06972" opacity="0.85"/></g>'
+    )
+
+
+def render_languages_svg(data: dict, today: dt.date) -> str:
+    width, height = 1240, 456
+    rows, total = language_rows(data)
+    date_str = short_date(today).upper()
+    repo_count = int(data.get("repo_count", 0))
+    code_count = int(data.get("code_repo_count", 0))
+    total_label = format_bytes(total) if total else "0 B"
+    total_bytes_label = f"{format_grouped(total)} BYTES"
+    desc = ", ".join(f"{r['name']} {r['pct']:.1f} percent" for r in rows) or "no language data yet"
+    aria = (
+        f"Language mix for @{LOGIN} only across {repo_count} public non-fork repositories "
+        f"({code_count} with code reported): {desc}."
+    )
+
+    css = (
+        ".a{font-family:'Anton',Impact,'Arial Narrow',sans-serif;font-weight:400}"
+        ".g{font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;font-weight:500}"
+        ".gb{font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;font-weight:700}"
+        ".m{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:500}"
+        ".mb{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:700}"
+        ".v{font-family:'Great Vibes','Segoe Script',cursive;font-weight:400}"
+    ) + font_css()
+
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+        f'width="{width}" height="{height}" fill="none" role="img" aria-label="{esc(aria)}">',
+        f'<defs><style>{css}</style>'
+        '<pattern id="snowpat" width="56" height="56" patternUnits="userSpaceOnUse">'
+        '<g stroke="#EAE0CB" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.85">'
+        '<path d="M21.0 28.0L35.0 28.0"/><path d="M24.5 21.9L31.5 34.1"/>'
+        '<path d="M31.5 21.9L24.5 34.1"/>'
+        '<circle cx="28.0" cy="28.0" r="1.3" fill="#EAE0CB" stroke="none"/></g></pattern>',
+        '</defs>',
+        f'<rect width="{width}" height="{height}" fill="{CREAM}"/>',
+        f'<rect width="{width}" height="{height}" fill="url(#snowpat)"/>',
+        f'<rect x="1.5" y="1.5" width="{width - 3}" height="{height - 3}" fill="none" '
+        f'stroke="{BG2}" stroke-width="2.5"/>',
+        f'<path d="M23 16H16V23" fill="none" stroke="{BG2}" stroke-width="1.2"/>',
+        f'<path d="M{width - 23} 16H{width - 16}V23" fill="none" stroke="{BG2}" stroke-width="1.2"/>',
+        f'<path d="M23 {height - 16}H16V{height - 23}" fill="none" stroke="{BG2}" stroke-width="1.2"/>',
+        f'<path d="M{width - 23} {height - 16}H{width - 16}V{height - 23}" fill="none" stroke="{BG2}" stroke-width="1.2"/>',
+        # Header
+        f'<text x="48" y="86" class="a" font-size="66" fill="{RED}">02</text>',
+        f'<text x="146" y="84" class="a" font-size="52" fill="{BG2}">LANGUAGE MIX</text>',
+        f'<text x="476" y="86" class="v" font-size="52" fill="{RED}">by the bytes</text>',
+        f'<text x="1192" y="58" class="mb" font-size="12" fill="{BG2}" text-anchor="end" '
+        f'letter-spacing="1.4">PUBLIC CODE / @{LOGIN.upper()} ONLY</text>',
+        f'<text x="1192" y="78" class="m" font-size="12" fill="#736F60" text-anchor="end" '
+        f'letter-spacing="1.4">GITHUB LANGUAGES API \u00b7 {date_str}</text>',
+        f'<path d="M48 104H1192" stroke="{BG2}" stroke-width="2"/>',
+        # Donut chart
+        f'<circle cx="256" cy="276" r="136" stroke="#DDD3BC" stroke-width="1.5" stroke-dasharray="2 6"/>',
+        f'<path d="M256 137V129M395 276H403M256 415V423M117 276H109" stroke="#736F60" stroke-width="1.2"/>',
+    ]
+
+    if total > 0 and rows:
+        if len(rows) == 1:
+            parts.append(
+                f'<circle cx="256" cy="276" r="90" fill="none" stroke="{rows[0]["color"]}" stroke-width="48"/>'
+            )
+        else:
+            circumference = 2 * math.pi * 90
+            offset = 0.0
+            for row in rows:
+                seg = row["pct"] / 100 * circumference
+                dash = max(seg - 2.4, 0.6)
+                parts.append(
+                    f'<circle cx="256" cy="276" r="90" fill="none" stroke="{row["color"]}" '
+                    f'stroke-width="48" stroke-dasharray="{fmt(dash)} {fmt(circumference - dash)}" '
+                    f'stroke-dashoffset="{fmt(-offset)}" transform="rotate(-90 256 276)"/>'
+                )
+                offset += seg
+    else:
+        parts.append(
+            '<circle cx="256" cy="276" r="90" fill="none" stroke="#E9DFC9" stroke-width="48"/>'
+        )
+
+    parts += [
+        f'<text x="256" y="274" class="a" font-size="40" fill="{BG2}" text-anchor="middle">{total_label}</text>',
+        f'<text x="256" y="293" class="mb" font-size="9.5" fill="#A9700F" text-anchor="middle" '
+        f'letter-spacing="1.3">PUBLIC CODE</text>',
+        f'<text x="256" y="309" class="m" font-size="8.5" fill="#736F60" text-anchor="middle" '
+        f'letter-spacing="0.5">{total_bytes_label}</text>',
+        holly_group(254, 160, -28),
+        holly_group(258, 160, -152),
+        # Language table
+        f'<text x="520" y="126" class="mb" font-size="9.5" fill="#736F60" letter-spacing="1.4">LANGUAGE / BYTES</text>',
+        f'<text x="1192" y="126" class="mb" font-size="9.5" fill="#736F60" text-anchor="end" '
+        f'letter-spacing="1.4">SHARE</text>',
+    ]
+
+    if not rows:
+        parts.append(
+            f'<text x="520" y="170" class="gb" font-size="19" fill="{BG2}">No public code reported yet</text>'
+        )
+    else:
+        row_y = 158
+        for row in rows:
+            name = esc(row["name"])
+            bytes_x = 520 + len(row["name"]) * 9.3 + 21
+            bar_w = max(row["pct"] / 100 * 672, 1.5) if total else 0
+            parts.append(
+                f'<text x="520" y="{row_y}" class="gb" font-size="19" fill="{BG2}">{name}</text>'
+            )
+            parts.append(
+                f'<text x="{fmt(bytes_x)}" y="{row_y - 1}" class="m" font-size="10.5" fill="#736F60">'
+                f'{format_grouped(row["bytes"])} B</text>'
+            )
+            parts.append(
+                f'<text x="1192" y="{row_y + 2}" class="a" font-size="24" fill="{BG2}" '
+                f'text-anchor="end">{row["pct"]:.1f}%</text>'
+            )
+            parts.append(
+                f'<rect x="520" y="{row_y + 11}" width="672" height="9" fill="#E9DFC9"/>'
+            )
+            parts.append(
+                f'<rect x="520" y="{row_y + 11}" width="{fmt(bar_w)}" height="9" fill="{row["color"]}"/>'
+            )
+            row_y += 44
+
+        if len(rows) <= 2:
+            note_y = 158 + len(rows) * 44 + 6
+            extra_repo_text = f"{repo_count} public non-fork repos scanned \u00b7 {code_count} with code reported"
+            parts.append(
+                f'<text x="520" y="{note_y}" class="m" font-size="10.5" fill="#736F60" '
+                f'letter-spacing="0.8">{extra_repo_text.upper()}</text>'
+            )
+
+    parts += [
+        f'<path d="M48 414H1192" stroke="#DDD3BC" stroke-width="1.5"/>',
+        f'<text x="48" y="432" class="m" font-size="10" fill="#736F60" letter-spacing="1.1">'
+        f'SOURCE: GITHUB LANGUAGES API \u00b7 {repo_count} PUBLIC NON-FORK REPOS \u00b7 '
+        f'{code_count} WITH CODE REPORTED</text>',
+        f'<text x="1192" y="432" class="mb" font-size="10" fill="#736F60" text-anchor="end" '
+        f'letter-spacing="1.1">KEVXCODE / WINTER REPORT / 02</text>',
+        '</svg>',
+    ]
+    return "".join(parts)
+
+
+def update_footer(footer_svg: str, today: dt.date) -> str:
+    out = footer_svg.replace("@kevxcode  +  @kevindepro10-cool", "@kevxcode")
+    out = re.sub(
+        r"SNAPSHOT \d{1,2} [A-Z]{3} \d{4} \u00b7 REV\. \d+",
+        lambda m: f"SNAPSHOT {short_date(today).upper()} \u00b7 REV. 06",
+        out,
+        count=1,
+    )
+    return out
+
+
 def update_hero(hero_svg: str, stats: dict, today: dt.date) -> str:
     out = hero_svg
     total = stats["total"]
@@ -761,6 +1003,14 @@ def main() -> int:
     CONTRIB_PATH.write_text(svg, encoding="utf-8")
     print(f"wrote {CONTRIB_PATH} ({len(svg)} chars)")
 
+    try:
+        lang_data = fetch_languages(token)
+        lang_svg = render_languages_svg(lang_data, today)
+        LANG_PATH.write_text(lang_svg, encoding="utf-8")
+        print(f"wrote {LANG_PATH} ({len(lang_svg)} chars)")
+    except Exception as exc:  # keep the contribution log updating even if languages fail
+        print(f"WARNING: could not refresh language mix: {exc}", file=sys.stderr)
+
     if HERO_PATH.exists():
         hero = HERO_PATH.read_text(encoding="utf-8")
         new_hero = update_hero(hero, stats, today)
@@ -769,6 +1019,15 @@ def main() -> int:
             print(f"updated {HERO_PATH}")
         else:
             print("hero unchanged")
+
+    if FOOTER_PATH.exists():
+        footer = FOOTER_PATH.read_text(encoding="utf-8")
+        new_footer = update_footer(footer, today)
+        if new_footer != footer:
+            FOOTER_PATH.write_text(new_footer, encoding="utf-8")
+            print(f"updated {FOOTER_PATH}")
+        else:
+            print("footer unchanged")
     return 0
 
 

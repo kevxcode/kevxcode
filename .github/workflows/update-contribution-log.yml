@@ -24,7 +24,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Refresh live SVGs from GitHub data
+      - name: Refresh live @kevxcode SVGs from GitHub data
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/generate_contributions.py
@@ -33,10 +33,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/xmas-contributions.svg assets/xmas-hero.svg
+          git add assets/xmas-contributions.svg assets/xmas-languages.svg assets/xmas-hero.svg assets/xmas-footer.svg
           if git diff --cached --quiet; then
-            echo "Contribution graphics already up to date."
+            echo "Profile graphics already up to date."
           else
-            git commit -m "chore: refresh live contribution log ($(date -u +%Y-%m-%d))"
+            git commit -m "chore: refresh live profile graphics ($(date -u +%Y-%m-%d))"
             git push
           fi
