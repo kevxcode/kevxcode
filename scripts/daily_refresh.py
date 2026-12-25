@@ -18,6 +18,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,16 +41,45 @@ def log(message: str) -> None:
     print(message, flush=True)
 
 
+def gh_candidates() -> list[str]:
+    """Locate gh.exe dynamically (env override, PATH, common install dirs)."""
+    candidates: list[str] = []
+    for env_name in ("GH_EXE", "GH_PATH"):
+        value = os.environ.get(env_name)
+        if value:
+            candidates.append(value)
+    found = shutil.which("gh")
+    if found:
+        candidates.append(found)
+    for base in (
+        os.environ.get("ProgramFiles"),
+        os.environ.get("ProgramFiles(x86)"),
+        os.environ.get("LOCALAPPDATA"),
+    ):
+        if not base:
+            continue
+        for suffix in (
+            r"GitHub CLI\gh.exe",
+            r"Programs\GitHub CLI\gh.exe",
+            r"GitHubCLI\bin\gh.exe",
+        ):
+            path = Path(base) / suffix
+            if path.exists():
+                candidates.append(str(path))
+    seen: set[str] = set()
+    unique: list[str] = []
+    for path in candidates:
+        key = os.path.normcase(os.path.abspath(path))
+        if key not in seen:
+            seen.add(key)
+            unique.append(path)
+    return unique
+
+
 def resolve_token() -> str:
     """Prefer the gh CLI token (it refreshes automatically), fall back to env."""
-    candidates = []
-    known = Path(r"C:\Program Files\GitHub CLI\gh.exe")
-    if known.exists():
-        candidates.append(str(known))
-    found = shutil.which("gh")
-    if found and found not in candidates:
-        candidates.append(found)
-    for gh in candidates:
+    failures: list[str] = []
+    for gh in gh_candidates():
         try:
             proc = subprocess.run(
                 [gh, "auth", "token", "--hostname", "github.com"],
@@ -60,17 +90,39 @@ def resolve_token() -> str:
                 errors="replace",
             )
         except Exception as exc:
-            log(f"gh auth token failed via {gh}: {exc}")
+            failures.append(f"{gh}: {exc}")
             continue
         if proc.returncode == 0:
-            token = (proc.stdout or "").strip().splitlines()[0].strip() if (proc.stdout or "").strip() else ""
-            if token:
-                return token
-        log("gh auth token unavailable via %s: %s" % (gh, (proc.stderr or "").strip()[:200]))
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+            lines = (proc.stdout or "").strip().splitlines()
+            if lines and lines[0].strip():
+                return lines[0].strip()
+        detail = (proc.stderr or "").strip().replace("\r", " ").replace("\n", " ")[:200]
+        failures.append(f"{gh}: exit {proc.returncode} {detail}".strip())
+    token = (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "").strip()
     if token:
-        return token.strip()
-    raise SystemExit("ERROR: no GitHub token (gh auth login or GITHUB_TOKEN required)")
+        return token
+    details = "; ".join(failures) if failures else "gh CLI not found"
+    raise RuntimeError(
+        "no GitHub token available - run `gh auth login` or set GITHUB_TOKEN "
+        f"(tried: {details})"
+    )
+
+
+def load_svg(rel: str) -> bytes:
+    """Read and XML-validate an SVG asset before it is pushed."""
+    path = ROOT / rel.replace("/", os.sep)
+    if not path.exists():
+        raise RuntimeError(f"missing asset: {rel}")
+    raw = path.read_bytes()
+    if not raw.strip():
+        raise RuntimeError(f"empty asset: {rel}")
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as exc:
+        raise RuntimeError(f"invalid XML in {rel}: {exc}") from exc
+    if not root.tag.lower().endswith("svg"):
+        raise RuntimeError(f"{rel} is not an SVG document (root tag: {root.tag})")
+    return raw
 
 
 def api(token: str, method: str, path: str, payload=None):
@@ -92,7 +144,9 @@ def api(token: str, method: str, path: str, payload=None):
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"GitHub API {method} {path} -> {exc.code}: {detail}") from exc
+        raise RuntimeError(f"GitHub API {method} {path} -> HTTP {exc.code}: {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"GitHub API {method} {path} -> network error: {exc.reason}") from exc
 
 
 def run_generator(token: str) -> None:
@@ -113,7 +167,7 @@ def run_generator(token: str) -> None:
     if proc.stderr:
         print(proc.stderr.rstrip(), file=sys.stderr, flush=True)
     if proc.returncode != 0:
-        raise SystemExit(f"generator failed with exit code {proc.returncode}")
+        raise RuntimeError(f"generator failed with exit code {proc.returncode}")
 
 
 def push_paths(token: str, paths: list[str], message: str, deletions: list[str] | None = None) -> dict | None:
@@ -127,7 +181,13 @@ def push_paths(token: str, paths: list[str], message: str, deletions: list[str] 
 
             entries = []
             for rel in paths:
-                raw = (ROOT / rel.replace("/", os.sep)).read_bytes()
+                if rel.lower().endswith(".svg"):
+                    raw = load_svg(rel)
+                else:
+                    asset = ROOT / rel.replace("/", os.sep)
+                    if not asset.exists():
+                        raise RuntimeError(f"missing file: {rel}")
+                    raw = asset.read_bytes()
                 blob = api(
                     token,
                     "POST",
@@ -175,14 +235,21 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-    token = resolve_token()
-    run_generator(token)
-    stamp = dt.date.today().isoformat()
-    push_paths(
-        token,
-        TRACKED_FILES,
-        f"chore: refresh live @kevxcode profile graphics ({stamp})",
-    )
+    try:
+        token = resolve_token()
+        run_generator(token)
+        for rel in TRACKED_FILES:
+            load_svg(rel)
+        log(f"XML validation passed for {len(TRACKED_FILES)} SVGs.")
+        stamp = dt.date.today().isoformat()
+        push_paths(
+            token,
+            TRACKED_FILES,
+            f"chore: refresh live @kevxcode profile graphics ({stamp})",
+        )
+    except Exception as exc:
+        print(f"ERROR: daily refresh failed: {exc}", file=sys.stderr, flush=True)
+        return 1
     return 0
 
 
