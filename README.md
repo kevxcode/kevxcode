@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/xmas-hero.svg" width="100%" alt="KEVXCODE — winter report 2026, Merry Christmas: Software Developer, Creator, Builder. 71 contributions across both accounts in the last 12 months, 18 active days, a 7 day longest streak." />
+  <img src="assets/xmas-hero.svg" width="100%" alt="KEVXCODE — winter report 2026, Merry Christmas: Software Developer, Creator, Builder with the live activity index for @kevxcode." />
 </div>
 
 <p align="center">
@@ -10,10 +10,10 @@
 
 ## Contribution log
 
-<p align="center"><sub>Both accounts combined — <b>@kevxcode</b> and <b>@kevindepro10-cool</b> — over the last twelve months. Wrapped up for Christmas from live GitHub data.</sub></p>
+<p align="center"><sub>Live from <b>@kevxcode</b> only — refreshed automatically every day by GitHub Actions. Wrapped up for Christmas from live GitHub data.</sub></p>
 
 <div align="center">
-  <img src="assets/xmas-contributions.svg" width="100%" alt="Christmas contribution log: 71 combined contributions from both accounts across the last 12 months, 18 active days, a 7 day longest streak, best day 14 contributions on 20 December, 55 of 71 contributions in December — drawn as a fairy-light heatmap, a golden string-of-lights cumulative curve and advent candles for the last 7 days." />
+  <img src="assets/xmas-contributions.svg" width="100%" alt="Live contribution log for @kevxcode — auto-refreshed daily: contributions heatmap over the last 12 months, last 7 days, contributed kevxcode repositories and an activity overview radar for commits, code review, issues and pull requests." />
 </div>
 
 ## Language mix

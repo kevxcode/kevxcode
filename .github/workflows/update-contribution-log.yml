@@ -1,0 +1,42 @@
+name: Update live contribution log
+
+on:
+  schedule:
+    # Daily at 00:10 UTC (01:10 CET) so the new day is already included.
+    - cron: "10 0 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/generate_contributions.py"
+      - ".github/workflows/update-contribution-log.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-live-contribution-log
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Refresh live SVGs from GitHub data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/generate_contributions.py
+
+      - name: Commit refreshed graphics
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/xmas-contributions.svg assets/xmas-hero.svg
+          if git diff --cached --quiet; then
+            echo "Contribution graphics already up to date."
+          else
+            git commit -m "chore: refresh live contribution log ($(date -u +%Y-%m-%d))"
+            git push
+          fi
