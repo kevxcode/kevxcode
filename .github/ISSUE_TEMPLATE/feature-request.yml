@@ -1,0 +1,44 @@
+name: Suggest an improvement
+description: Propose a new feature, design change, or improvement for the profile repository
+title: "[Feature] <short description>"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement! Please read the [contributing guide](https://github.com/kevxcode/kevxcode/blob/main/CONTRIBUTING.md) first. Note that live SVG graphics and the README today block are regenerated daily by automation.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What would this improve, or what is hard to use today?
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What would you like to happen?
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or additional context
+      description: Optional — other approaches, mockups, or examples.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this idea is not already suggested.
+          required: true
+        - label: I agree to follow the project's Code of Conduct.
+          required: true

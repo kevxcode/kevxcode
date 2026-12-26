@@ -1,0 +1,64 @@
+name: Report an accessibility barrier
+description: Report a barrier you encountered on the profile, its graphics, the README, or the contribution process
+title: "[Accessibility] <short description>"
+labels: ["accessibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make the @kevxcode profile easier to use for everyone! Please read [ACCESSIBILITY.md](https://github.com/kevxcode/kevxcode/blob/main/ACCESSIBILITY.md) for details, and do not include private or sensitive information in public issues.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did you encounter the barrier?
+      options:
+        - Profile README
+        - Contribution log graphic
+        - Language mix graphic
+        - Selected work cards
+        - Repository documentation or templates
+        - Contribution process
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: page
+    attributes:
+      label: Page or URL
+      description: Which page or file were you using?
+      placeholder: https://github.com/kevxcode
+    validations:
+      required: true
+
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What happened?
+      description: Describe what you tried to do, what happened, and what you expected instead.
+      placeholder: I tried to ... and ...
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: assistive-tech
+    attributes:
+      label: Browser, device, and assistive technology
+      description: Optional — for example, "NVDA 2025 with Firefox on Windows 11" or "VoiceOver on iOS".
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What would have helped?
+      description: Optional — any suggestion for removing or reducing the barrier.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I agree to follow the project's Code of Conduct.
+          required: true

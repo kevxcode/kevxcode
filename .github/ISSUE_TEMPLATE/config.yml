@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contributing guidelines
+    url: https://github.com/kevxcode/kevxcode/blob/main/CONTRIBUTING.md
+    about: Read the generated-content rules, local preview steps, and pull request guidelines before contributing.
+  - name: Report a security vulnerability
+    url: https://github.com/kevxcode/kevxcode/security/advisories/new
+    about: Report vulnerabilities in the refresh scripts, automation, or generated assets privately.

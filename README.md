@@ -89,6 +89,14 @@
 
 <p align="center"><sub>There's always another build in progress. Follow the log on <a href="https://x.com/kevindepro10">X</a> and <a href="https://www.youtube.com/@KevXCode-89583">YouTube</a>, or explore the code at <a href="https://github.com/kevxcode">@kevxcode</a>.</sub></p>
 
+## Contributing
+
+Suggestions, bug reports, and accessibility fixes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Found a security issue? See [SECURITY.md](SECURITY.md). For an accessibility barrier, see [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
+## License
+
+Released under the [MIT License](LICENSE).
+
 <div align="center">
   <img src="assets/report-footer.svg" width="100%" alt="Think. Build. Improve. Repeat. — KevXCode field report, issue 2026" />
 </div>

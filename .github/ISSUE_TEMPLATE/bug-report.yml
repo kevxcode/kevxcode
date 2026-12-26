@@ -1,0 +1,61 @@
+name: Report a bug
+description: Report a broken link, missing graphic, or script problem in the profile repository
+title: "[Bug] <short description>"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For security vulnerabilities in this repository, read [SECURITY.md](https://github.com/kevxcode/kevxcode/blob/main/SECURITY.md) instead of opening a public issue. Please do not include sensitive personal information in public issues.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the profile repository is affected?
+      options:
+        - Profile README (layout or text)
+        - Contribution log graphic
+        - Language mix graphic
+        - Hero or footer graphic
+        - Selected work cards
+        - Social link badges
+        - Automation scripts
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem, including the URL or section if relevant.
+      placeholder: When I ...
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Steps to reproduce or supporting details
+      description: Optional — include browser or GitHub client, error messages, logs, or screenshots if helpful.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this problem is not already reported.
+          required: true
+        - label: I agree to follow the project's Code of Conduct.
+          required: true
