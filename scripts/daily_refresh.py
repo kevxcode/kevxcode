@@ -30,10 +30,10 @@ AUTHOR = {
     "email": "371146452+kevxcode@users.noreply.github.com",
 }
 TRACKED_FILES = [
-    "assets/xmas-contributions.svg",
-    "assets/xmas-languages.svg",
-    "assets/xmas-hero.svg",
-    "assets/xmas-footer.svg",
+    "assets/report-contributions.svg",
+    "assets/report-languages.svg",
+    "assets/report-hero.svg",
+    "assets/report-footer.svg",
 ]
 
 

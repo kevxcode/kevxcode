@@ -23,19 +23,28 @@ from pathlib import Path
 LOGIN = "kevxcode"
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
-CONTRIB_PATH = ASSETS / "xmas-contributions.svg"
-LANG_PATH = ASSETS / "xmas-languages.svg"
-HERO_PATH = ASSETS / "xmas-hero.svg"
-FOOTER_PATH = ASSETS / "xmas-footer.svg"
+CONTRIB_PATH = ASSETS / "report-contributions.svg"
+LANG_PATH = ASSETS / "report-languages.svg"
+HERO_PATH = ASSETS / "report-hero.svg"
+FOOTER_PATH = ASSETS / "report-footer.svg"
+REV = "07"
 
-# Festive palette
-BG1, BG2 = "#143D2E", "#0C2B21"
-GOLD, GOLD_L, GOLD_D = "#D9A13B", "#F0C56A", "#B98A2E"
-CREAM, CREAM2, MUTED = "#F8F1E1", "#F2E4C4", "#A9B8AE"
-RED, RED_L = "#C21F2F", "#E4575F"
-GREEN_D, GREEN_M, GREEN_L = "#163B2D", "#1F5A42", "#2E7D57"
-LINK = "#F0C56A"
-PANEL = "#0E2F24"
+# Editorial field-report palette (non-seasonal)
+BG = "#F3EFE4"
+PANEL = "#FAF7F0"
+INK = "#121418"
+INK2 = "#2B2E35"
+MUTED = "#6C6F76"
+LINE = "#D9D3C4"
+GRID = "#E6E0D1"
+ORANGE = "#FF4D00"
+ORANGE_D = "#C93A00"
+ORANGE_L = "#FFC9A3"
+ORANGE_M = "#FF9F63"
+ORANGE_B = "#FF6B2C"
+BLUE = "#1F3BFF"
+GREEN = "#0B7A53"
+GOLD = "#D99A00"
 
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
           "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -271,16 +280,25 @@ def level_for(count: int) -> int:
     return 4
 
 
-LEVEL_COLORS = [GREEN_D, GREEN_M, GREEN_L, GOLD_L, "#F5A623"]
+LEVEL_COLORS = ["#E1D9C6", ORANGE_L, ORANGE_M, ORANGE_B, ORANGE_D]
+
+
+def base_css() -> str:
+    return (
+        ".a{font-family:'Anton',Impact,'Arial Narrow',sans-serif;font-weight:400}"
+        ".g{font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;font-weight:500}"
+        ".gb{font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;font-weight:700}"
+        ".m{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:500}"
+        ".mb{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:700}"
+    ) + font_css()
 
 
 def render_heatmap(stats: dict) -> str:
-    x0, y0 = 92, 262
-    step_x, step_y = 14, 14
+    x0, y0 = 92, 150
+    step_x, step_y = 16, 16
     cell = 12
     weeks = stats["weeks"]
     today = stats["today"]
-    max_col = len(weeks) - 1
 
     parts: list[str] = []
 
@@ -303,13 +321,13 @@ def render_heatmap(stats: dict) -> str:
             continue
         last_label_x = x
         parts.append(
-            f'<text x="{fmt(x)}" y="250" class="mb" font-size="10.5" '
+            f'<text x="{fmt(x)}" y="138" class="mb" font-size="10.5" '
             f'fill="{MUTED}" letter-spacing="0.8">{name}</text>'
         )
 
     # Weekday labels (rows: Sun=0 ... Sat=6)
     for row, name in ((1, "MON"), (3, "WED"), (5, "FRI")):
-        y = y0 + row * step_y + 9.5
+        y = y0 + row * step_y + 10
         parts.append(
             f'<text x="80" y="{fmt(y)}" class="m" font-size="9.5" fill="{MUTED}" '
             f'text-anchor="end" letter-spacing="0.6">{name}</text>'
@@ -318,331 +336,200 @@ def render_heatmap(stats: dict) -> str:
     # Cells
     for d in stats["days"]:
         col = d["week"]
-        if col > max_col:
-            continue
         date = dt.date.fromisoformat(d["date"])
         row = (date.weekday() + 1) % 7
         x = x0 + col * step_x
         y = y0 + row * step_y
         count = d["count"]
-        level = level_for(count)
-        color = LEVEL_COLORS[level]
-        if level == 4:
-            parts.append(
-                f'<circle class="tw n{1 + (col % 6)}" cx="{fmt(x + 6)}" cy="{fmt(y + 6)}" '
-                f'r="9" fill="{GOLD_L}" opacity="0.22"/>'
-            )
+        color = LEVEL_COLORS[level_for(count)]
         parts.append(
-            f'<rect x="{fmt(x)}" y="{fmt(y)}" width="{cell}" height="{cell}" rx="2.2" '
+            f'<rect x="{fmt(x)}" y="{fmt(y)}" width="{cell}" height="{cell}" '
             f'fill="{color}"/>'
         )
         if date == today:
             parts.append(
                 f'<rect x="{fmt(x + 0.75)}" y="{fmt(y + 0.75)}" width="{cell - 1.5}" '
-                f'height="{cell - 1.5}" rx="1.8" fill="none" stroke="{CREAM}" '
-                f'stroke-width="1.4" opacity="0.9"/>'
+                f'height="{cell - 1.5}" fill="none" stroke="{INK}" stroke-width="1.2"/>'
             )
 
     # Legend, right-aligned to the grid
     grid_right = x0 + max(len(weeks) - 1, 0) * step_x + cell
-    more_w = 34
-    sw = 11
+    sw = 12
     gap = 3
-    legend_w = 32 + 5 * (sw + gap) - gap + 8 + more_w
+    legend_w = 32 + 5 * (sw + gap) - gap + 8 + 34
     lx = grid_right - legend_w
-    ly = 221
+    ly = 274
     parts.append(
-        f'<text x="{fmt(lx)}" y="{fmt(ly + 9)}" class="mb" font-size="9" '
-        f'fill="{MUTED}" letter-spacing="0.8">LESS</text>'
+        f'<text x="{fmt(lx)}" y="{fmt(ly + 10)}" class="mb" font-size="9.5" '
+        f'fill="{MUTED}" text-anchor="end" letter-spacing="0.8">LESS</text>'
     )
     sx = lx + 32
-    for i, color in enumerate([GREEN_D, GREEN_M, GREEN_L, GOLD_L, "#F5A623"]):
+    for i, color in enumerate(LEVEL_COLORS):
         parts.append(
             f'<rect x="{fmt(sx + i * (sw + gap))}" y="{fmt(ly)}" width="{sw}" '
-            f'height="{sw}" rx="2" fill="{color}"/>'
+            f'height="{sw}" fill="{color}"/>'
         )
     parts.append(
-        f'<text x="{fmt(sx + 5 * (sw + gap) - gap + 8)}" y="{fmt(ly + 9)}" '
-        f'class="mb" font-size="9" fill="{MUTED}" letter-spacing="0.8">MORE</text>'
-    )
-
-    # Grid heading (left side, same line as legend)
-    parts.append(
-        f'<text x="{x0}" y="230" class="mb" font-size="11.5" fill="{CREAM}" '
-        f'letter-spacing="1.2">DAILY ACTIVITY / LAST 12 MONTHS</text>'
+        f'<text x="{fmt(sx + 5 * (sw + gap) - gap + 8)}" y="{fmt(ly + 10)}" '
+        f'class="mb" font-size="9.5" fill="{MUTED}" letter-spacing="0.8">MORE</text>'
     )
     return "".join(parts)
 
 
-def render_candles(stats: dict) -> str:
-    if not stats["last7"]:
+def render_cumulative(stats: dict) -> str:
+    x_left, x_right = 92, 728
+    y_top, y_bottom = 360, 478
+    width = x_right - x_left
+    height = y_bottom - y_top
+    days = stats["days"]
+    total = stats["total"]
+    range_end = stats["range_end"]
+
+    parts: list[str] = []
+    parts.append(
+        f'<text x="92" y="336" class="mb" font-size="12" fill="{INK}" '
+        f'letter-spacing="1.3">CUMULATIVE CONTRIBUTIONS</text>'
+    )
+    if total > 0:
+        month_count = sum(
+            d["count"] for d in days
+            if dt.date.fromisoformat(d["date"]).year == range_end.year
+            and dt.date.fromisoformat(d["date"]).month == range_end.month
+        )
+        note = f"{month_count} OF {total} CAME IN {MONTHS[range_end.month - 1]}"
+    else:
+        note = "NO CONTRIBUTIONS YET"
+    parts.append(
+        f'<text x="728" y="336" class="m" font-size="10.5" fill="{MUTED}" '
+        f'text-anchor="end" letter-spacing="0.7">{esc(note)}</text>'
+    )
+
+    max_val = max(total, 1)
+    tick_values = [0, max_val * 0.25, max_val * 0.5, max_val]
+    for value in tick_values:
+        y = y_bottom - (value / max_val) * height
+        parts.append(
+            f'<path d="M{x_left} {fmt(y)}H{x_right}" stroke="{LINE}" stroke-width="1.2" '
+            f'stroke-dasharray="2 5"/>'
+        )
+        parts.append(
+            f'<text x="82" y="{fmt(y + 3.5)}" class="m" font-size="9.5" fill="{MUTED}" '
+            f'text-anchor="end">{round(value)}</text>'
+        )
+
+    # Month ticks: drop the first partial month when the range spans 13 months.
+    months: list[tuple[int, int]] = []
+    cursor = dt.date(stats["range_start"].year, stats["range_start"].month, 1)
+    end_month = dt.date(range_end.year, range_end.month, 1)
+    while cursor <= end_month:
+        months.append((cursor.year, cursor.month))
+        cursor = dt.date(cursor.year + (1 if cursor.month == 12 else 0),
+                         1 if cursor.month == 12 else cursor.month + 1, 1)
+    if len(months) > 12:
+        months = months[1:]
+
+    n = len(days)
+    for year, month in months:
+        idx = next(
+            (i for i, d in enumerate(days)
+             if dt.date.fromisoformat(d["date"]).year == year
+             and dt.date.fromisoformat(d["date"]).month == month),
+            None,
+        )
+        if idx is None:
+            continue
+        x = x_left + (idx / max(n - 1, 1)) * width
+        parts.append(
+            f'<path d="M{fmt(x)} {y_bottom}V{y_bottom + 4}" stroke="{INK}" stroke-width="1.2"/>'
+        )
+        parts.append(
+            f'<text x="{fmt(x)}" y="495" class="m" font-size="9.5" fill="{MUTED}" '
+            f'text-anchor="middle" letter-spacing="0.4">{MONTHS[month - 1]}</text>'
+        )
+
+    # Cumulative area + line
+    points: list[tuple[float, float]] = []
+    running = 0
+    for i, d in enumerate(days):
+        running += d["count"]
+        x = x_left + (i / max(n - 1, 1)) * width
+        y = y_bottom - (running / max_val) * height
+        points.append((x, y))
+    if not points:
+        points = [(x_left, y_bottom), (x_right, y_bottom)]
+    area = [f"M{x_left} {y_bottom}"]
+    area += [f"L{fmt(x)} {fmt(y)}" for x, y in points]
+    area.append(f"L{x_right} {y_bottom}Z")
+    line = "M" + "L".join(f"{fmt(x)} {fmt(y)}" for x, y in points)
+    parts.append(f'<path d="{"".join(area)}" fill="{ORANGE}" opacity="0.16"/>')
+    parts.append(
+        f'<path d="{line}" stroke="{ORANGE}" stroke-width="3" stroke-linejoin="round" fill="none"/>'
+    )
+    parts.append(
+        f'<path d="M{x_left} {y_bottom}H{x_right}" stroke="{INK}" stroke-width="1.5"/>'
+    )
+    end_x, end_y = points[-1]
+    parts.append(
+        f'<circle cx="{fmt(end_x)}" cy="{fmt(end_y)}" r="5.5" fill="{ORANGE}" '
+        f'stroke="{INK}" stroke-width="2"/>'
+    )
+    parts.append(
+        f'<text x="{fmt(end_x - 12)}" y="{fmt(max(end_y - 14, y_top + 14))}" class="a" '
+        f'font-size="19" fill="{INK}" text-anchor="end">{total}</text>'
+    )
+    return "".join(parts)
+
+
+def render_last7(stats: dict) -> str:
+    last7 = stats["last7"]
+    if not last7:
         return ""
     parts: list[str] = []
-    base_y = 572
-    max_h = 110
-    max_c = max((d["count"] for d in stats["last7"]), default=0)
-    max_c = max(max_c, 1)
-    first = dt.date.fromisoformat(stats["last7"][0]["date"])
-    last = dt.date.fromisoformat(stats["last7"][-1]["date"])
+    first = dt.date.fromisoformat(last7[0]["date"])
+    last = dt.date.fromisoformat(last7[-1]["date"])
     today = stats["today"]
 
     parts.append(
-        f'<text x="92" y="410" class="mb" font-size="12" fill="{CREAM}" '
+        f'<text x="800" y="336" class="mb" font-size="12" fill="{INK}" '
         f'letter-spacing="1.3">LAST 7 DAYS</text>'
     )
     parts.append(
-        f'<text x="832" y="410" class="m" font-size="10.5" fill="{MUTED}" '
+        f'<text x="1192" y="336" class="m" font-size="10.5" fill="{MUTED}" '
         f'text-anchor="end" letter-spacing="0.7">{short_date_no_year(first).upper()} '
-        f'\u2014 {short_date_no_year(last).upper()}</text>'
+        f'\u2013 {short_date_no_year(last).upper()}</text>'
     )
     parts.append(
-        f'<path d="M48 388H832" stroke="{GOLD}" stroke-width="1" opacity="0.25"/>'
+        f'<path d="M800 482H1192" stroke="{INK}" stroke-width="1.5"/>'
     )
 
-    n = len(stats["last7"])
-    spacing = 106
-    centers = [140 + i * spacing for i in range(7)]
-    if n < 7:
-        centers = centers[:n]
-    # center the group if fewer than 7 days
-    if n < 7:
-        shift = (7 - n) * spacing / 2
-        centers = [c + shift for c in centers]
-
-    for i, d in enumerate(stats["last7"]):
+    n = len(last7)
+    if n == 1:
+        centers = [996.0]
+    else:
+        centers = [818.0 + i * (356.0 / (n - 1)) for i in range(n)]
+    max_c = max((d["count"] for d in last7), default=0)
+    max_c = max(max_c, 1)
+    max_h = 108.0
+    for i, d in enumerate(last7):
         count = d["count"]
         date = dt.date.fromisoformat(d["date"])
         cx = centers[i]
         is_today = date == today
-        h = 5.0 if count == 0 else max(12.0, count / max_c * max_h)
-        top = base_y - h
-
-        if count > 0:
-            parts.append(
-                f'<circle class="tw n{1 + (i % 6)}" cx="{fmt(cx)}" cy="{fmt(top - 8)}" '
-                f'r="16" fill="#F5A623" opacity="0.16"/>'
-            )
-        body_fill = RED if is_today and count > 0 else (CREAM2 if count > 0 else CREAM2)
+        h = 2.0 if count == 0 else max(2.0, count / max_c * max_h)
+        y = 482.0 - h
+        fill = ORANGE if is_today else INK
         parts.append(
-            f'<rect x="{fmt(cx - 13)}" y="{fmt(top)}" width="26" height="{fmt(h)}" '
-            f'rx="2" fill="{body_fill}"/>'
+            f'<rect x="{fmt(cx - 18)}" y="{fmt(y)}" width="36" height="{fmt(h)}" fill="{fill}"/>'
         )
         parts.append(
-            f'<rect x="{fmt(cx + 4)}" y="{fmt(top + 2)}" width="6" height="{fmt(max(h - 4, 1))}" '
-            f'fill="{BG2}" opacity="0.12"/>'
+            f'<text x="{fmt(cx)}" y="{fmt(y - 7)}" class="mb" font-size="10.5" '
+            f'fill="{INK}" text-anchor="middle">{count}</text>'
         )
-        lip = RED_L if is_today and count > 0 else "#FFF7E8"
-        parts.append(
-            f'<ellipse cx="{fmt(cx)}" cy="{fmt(top)}" rx="13" ry="4" fill="{lip}"/>'
-        )
-        parts.append(
-            f'<rect x="{fmt(cx - 10)}" y="{fmt(top)}" width="4.5" height="11" rx="2.2" '
-            f'fill="{lip}"/>'
-        )
-        if is_today and count > 0:
-            parts.append(
-                f'<rect x="{fmt(cx - 13)}" y="{fmt(top + 16)}" width="26" height="5" '
-                f'fill="{GOLD}"/>'
-            )
-        if count > 0:
-            parts.append(
-                f'<path d="M{fmt(cx)} {fmt(top - 1)}V{fmt(top - 7)}" stroke="#2A1D12" '
-                f'stroke-width="1.6"/>'
-            )
-            parts.append(
-                f'<path d="M{fmt(cx)} {fmt(top - 7)}C{fmt(cx - 8)} {fmt(top - 12)} '
-                f'{fmt(cx - 6)} {fmt(top - 21)} {fmt(cx)} {fmt(top - 27)}'
-                f'C{fmt(cx + 6)} {fmt(top - 21)} {fmt(cx + 8)} {fmt(top - 12)} '
-                f'{fmt(cx)} {fmt(top - 7)}Z" fill="#F5A623"/>'
-            )
-            parts.append(
-                f'<path d="M{fmt(cx)} {fmt(top - 10)}C{fmt(cx - 3.5)} {fmt(top - 13)} '
-                f'{fmt(cx - 2.8)} {fmt(top - 18)} {fmt(cx)} {fmt(top - 22)}'
-                f'C{fmt(cx + 2.8)} {fmt(top - 18)} {fmt(cx + 3.5)} {fmt(top - 13)} '
-                f'{fmt(cx)} {fmt(top - 10)}Z" fill="#FFE9A8"/>'
-            )
-            count_y = top - 33
-            count_fill = RED_L if is_today else CREAM
-            parts.append(
-                f'<text x="{fmt(cx)}" y="{fmt(count_y)}" class="mb" font-size="10.5" '
-                f'fill="{count_fill}" text-anchor="middle">{count}</text>'
-            )
-        else:
-            parts.append(
-                f'<text x="{fmt(cx)}" y="{fmt(top - 12)}" class="mb" font-size="10.5" '
-                f'fill="{MUTED}" text-anchor="middle">0</text>'
-            )
-        day_fill = RED_L if is_today else MUTED
         day_class = "mb" if is_today else "m"
+        day_fill = INK if is_today else MUTED
         parts.append(
-            f'<text x="{fmt(cx)}" y="{base_y + 22}" class="{day_class}" font-size="10" '
+            f'<text x="{fmt(cx)}" y="499" class="{day_class}" font-size="10" '
             f'fill="{day_fill}" text-anchor="middle">{date.day}</text>'
-        )
-    return "".join(parts)
-
-
-def render_activity_card(stats: dict) -> str:
-    x, y, w, h = 868, 214, 324, 396
-    cx, cy, r = x + w / 2, 482, 70
-    parts: list[str] = []
-    parts.append(
-        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{PANEL}" '
-        f'opacity="0.88"/>'
-    )
-    parts.append(
-        f'<rect x="{x + 0.75}" y="{y + 0.75}" width="{w - 1.5}" height="{h - 1.5}" '
-        f'rx="9.5" fill="none" stroke="{GOLD}" stroke-width="1.5" opacity="0.4"/>'
-    )
-    parts.append(
-        f'<text x="{x + 22}" y="{y + 28}" class="gb" font-size="13" fill="{GOLD_L}" '
-        f'letter-spacing="1.4">ACTIVITY OVERVIEW</text>'
-    )
-    parts.append(
-        f'<path d="M{x + 22} {y + 40}H{x + w - 22}" stroke="{GOLD}" stroke-width="1" '
-        f'opacity="0.3"/>'
-    )
-    parts.append(
-        f'<text x="{x + 22}" y="{y + 62}" class="mb" font-size="9.5" fill="{MUTED}" '
-        f'letter-spacing="1.1">CONTRIBUTED TO / KEVXCODE REPOS</text>'
-    )
-
-    repos = stats["repos"]
-    shown = repos[:3]
-    row_y = y + 82
-    for name, count in shown:
-        parts.append(
-            f'<text x="{x + 22}" y="{row_y}" class="gb" font-size="11.5" '
-            f'fill="{LINK}">{esc(name)}</text>'
-        )
-        parts.append(
-            f'<text x="{x + w - 22}" y="{row_y}" class="mb" font-size="10.5" '
-            f'fill="{MUTED}" text-anchor="end">{count}</text>'
-        )
-        row_y += 21
-    if len(repos) > len(shown):
-        extra = len(repos) - len(shown)
-        parts.append(
-            f'<text x="{x + 22}" y="{row_y}" class="m" font-size="10" fill="{MUTED}">'
-            f'and {extra} more kevxcode repositor{"y" if extra == 1 else "ies"}</text>'
-        )
-        row_y += 18
-    if not repos:
-        parts.append(
-            f'<text x="{x + 22}" y="{row_y}" class="m" font-size="10.5" fill="{MUTED}">'
-            f'No kevxcode repositories yet</text>'
-        )
-        row_y += 18
-
-    # Radar: top = Code review, right = Issues, bottom = Pull requests, left = Commits
-    pct = stats["percentages"]
-    axes = [
-        ("top", pct["reviews"], "Code review"),
-        ("right", pct["issues"], "Issues"),
-        ("bottom", pct["prs"], "Pull requests"),
-        ("left", pct["commits"], "Commits"),
-    ]
-    # grid: diamond rings + cross lines
-    for ring in (0.25, 0.5, 0.75, 1.0):
-        rr = r * ring
-        pts = f"{fmt(cx)} {fmt(cy - rr)} {fmt(cx + rr)} {fmt(cy)} {fmt(cx)} {fmt(cy + rr)} {fmt(cx - rr)} {fmt(cy)}"
-        op = "0.5" if ring == 1.0 else "0.22"
-        parts.append(
-            f'<polygon points="{pts}" fill="none" stroke="{GOLD}" stroke-width="1" '
-            f'opacity="{op}"/>'
-        )
-    parts.append(
-        f'<path d="M{fmt(cx)} {fmt(cy - r)}V{fmt(cy + r)}M{fmt(cx - r)} {fmt(cy)}H{fmt(cx + r)}" '
-        f'stroke="{GOLD}" stroke-width="1" opacity="0.3"/>'
-    )
-
-    point_for = {
-        "top": lambda v: (cx, cy - r * v / 100),
-        "right": lambda v: (cx + r * v / 100, cy),
-        "bottom": lambda v: (cx, cy + r * v / 100),
-        "left": lambda v: (cx - r * v / 100, cy),
-    }
-    poly = []
-    for key, value, _ in axes:
-        px, py = point_for[key](value)
-        poly.append(f"{fmt(px)},{fmt(py)}")
-    parts.append(
-        f'<polygon points="{" ".join(poly)}" fill="{GREEN_L}" fill-opacity="0.3" '
-        f'stroke="#8FD3A8" stroke-width="2" stroke-linejoin="round"/>'
-    )
-    for key, value, _ in axes:
-        px, py = point_for[key](value)
-        parts.append(
-            f'<circle cx="{fmt(px)}" cy="{fmt(py)}" r="3" fill="{CREAM}" '
-            f'stroke="{GREEN_L}" stroke-width="1.2"/>'
-        )
-
-    top_pct_y = cy - r - 25
-    bottom_pct_y = cy + r + 19
-    for key, value, label in axes:
-        text = f"{value}%"
-        if key == "top":
-            parts.append(
-                f'<text x="{fmt(cx)}" y="{fmt(top_pct_y)}" class="mb" font-size="11.5" '
-                f'fill="{CREAM}" text-anchor="middle">{text}</text>'
-            )
-            parts.append(
-                f'<text x="{fmt(cx)}" y="{fmt(top_pct_y + 13)}" class="m" font-size="9.5" '
-                f'fill="{MUTED}" text-anchor="middle">{label}</text>'
-            )
-        elif key == "bottom":
-            parts.append(
-                f'<text x="{fmt(cx)}" y="{fmt(bottom_pct_y)}" class="mb" font-size="11.5" '
-                f'fill="{CREAM}" text-anchor="middle">{text}</text>'
-            )
-            parts.append(
-                f'<text x="{fmt(cx)}" y="{fmt(bottom_pct_y + 13)}" class="m" font-size="9.5" '
-                f'fill="{MUTED}" text-anchor="middle">{label}</text>'
-            )
-        elif key == "left":
-            lx = cx - r - 12
-            parts.append(
-                f'<text x="{fmt(lx)}" y="{fmt(cy - 3)}" class="mb" font-size="11.5" '
-                f'fill="{CREAM}" text-anchor="end">{text}</text>'
-            )
-            parts.append(
-                f'<text x="{fmt(lx)}" y="{fmt(cy + 10)}" class="m" font-size="9.5" '
-                f'fill="{MUTED}" text-anchor="end">{label}</text>'
-            )
-        else:
-            rx = cx + r + 12
-            parts.append(
-                f'<text x="{fmt(rx)}" y="{fmt(cy - 3)}" class="mb" font-size="11.5" '
-                f'fill="{CREAM}">{text}</text>'
-            )
-            parts.append(
-                f'<text x="{fmt(rx)}" y="{fmt(cy + 10)}" class="m" font-size="9.5" '
-                f'fill="{MUTED}">{label}</text>'
-            )
-    return "".join(parts)
-
-
-def render_lights() -> str:
-    parts = [
-        f'<path d="M0 0 Q 310 34 620 0 Q 930 34 1240 0" stroke="{GOLD}" '
-        f'stroke-width="1.4" opacity="0.8" fill="none"/>'
-    ]
-    colors = [RED, GOLD, "#F5E6B8", GREEN_L, GOLD_L]
-    count = 15
-    for i in range(count):
-        x = 41.3 + i * (1198.7 - 41.3) / (count - 1)
-        if x <= 620:
-            t = x / 620
-            y = 2 * (1 - t) * t * 34
-        else:
-            t = (x - 620) / 620
-            y = 2 * (1 - t) * t * 34
-        color = colors[i % len(colors)]
-        parts.append(
-            f'<ellipse cx="{fmt(x)}" cy="{fmt(y)}" rx="3.4" ry="5" fill="{color}"/>'
-        )
-        parts.append(
-            f'<circle class="tw n{1 + (i % 6)}" cx="{fmt(x)}" cy="{fmt(y)}" r="10" '
-            f'fill="{color}" opacity="0.22"/>'
         )
     return "".join(parts)
 
@@ -675,7 +562,7 @@ def render_svg(stats: dict) -> str:
         if repos else "no kevxcode repositories"
     )
     aria = (
-        f"Live contribution log for @{LOGIN}: {total} contributions in the last year, "
+        f"Contribution log for @{LOGIN}: {total} contributions in the last year, "
         f"{stats['active_days']} active days, {stats['longest_streak']}-day streak, "
         f"{best_text}; {repo_sentence} ({repo_phrase}); activity overview: "
         f"Commits {pct['commits']}%, Code review {pct['reviews']}%, "
@@ -683,78 +570,62 @@ def render_svg(stats: dict) -> str:
         f"Snapshot {short_date(today)}, next update {short_date(tomorrow)}."
     )
 
-    # Estimate the width of the big number so the headline flows next to it.
-    number_size = 82
-    number_w = len(str(total)) * number_size * 0.47
-    text_x = 48 + number_w + 22
-
-    width, height = 1240, 668
-    css = (
-        ".a{font-family:'Anton',Impact,'Arial Narrow',sans-serif;font-weight:400}"
-        ".g{font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;font-weight:500}"
-        ".gb{font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;font-weight:700}"
-        ".m{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:500}"
-        ".mb{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:700}"
-        ".v{font-family:'Great Vibes','Segoe Script',cursive;font-weight:400}"
-        "@keyframes tw{0%,100%{opacity:.13}50%{opacity:.5}}.tw{animation:tw 2.8s ease-in-out infinite}"
-        ".n1{animation-delay:-.5s}.n2{animation-delay:-1.1s}.n3{animation-delay:-1.7s}"
-        ".n4{animation-delay:-2.3s}.n5{animation-delay:-2.9s}.n6{animation-delay:-3.5s}"
-    ) + font_css()
-
+    width, height = 1240, 566
+    css = base_css()
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}" fill="none" role="img" aria-label="{esc(aria)}">',
         f'<defs><style>{css}</style>',
-        '<radialGradient id="night" cx="50%" cy="0%" r="100%">'
-        f'<stop offset="0" stop-color="{BG1}"/><stop offset="1" stop-color="{BG2}"/>'
-        '</radialGradient>',
-        '<pattern id="dots" width="30" height="30" patternUnits="userSpaceOnUse">'
-        '<circle cx="15" cy="15" r="1.1" fill="#FFFFFF" opacity="0.06"/></pattern>',
+        f'<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">'
+        f'<path d="M40 0H0V40" fill="none" stroke="{GRID}" stroke-width="1"/></pattern>',
+        f'<pattern id="gridbold" width="160" height="160" patternUnits="userSpaceOnUse">'
+        f'<path d="M160 0H0V160" fill="none" stroke="{GRID}" stroke-width="1.4"/></pattern>',
         '</defs>',
-        f'<rect width="{width}" height="{height}" fill="url(#night)"/>',
-        f'<rect width="{width}" height="{height}" fill="url(#dots)"/>',
+        f'<rect width="{width}" height="{height}" fill="{BG}"/>',
+        f'<rect width="{width}" height="{height}" fill="url(#grid)" opacity="0.55"/>',
         f'<rect x="1.5" y="1.5" width="{width - 3}" height="{height - 3}" fill="none" '
-        f'stroke="{GOLD}" stroke-width="2" opacity="0.55"/>',
-        f'<path d="M23 16H16V23" fill="none" stroke="{GOLD_D}" stroke-width="1.2"/>',
-        f'<path d="M{width - 23} 16H{width - 16}V23" fill="none" stroke="{GOLD_D}" stroke-width="1.2"/>',
-        f'<path d="M23 {height - 16}H16V{height - 23}" fill="none" stroke="{GOLD_D}" stroke-width="1.2"/>',
-        f'<path d="M{width - 23} {height - 16}H{width - 16}V{height - 23}" fill="none" stroke="{GOLD_D}" stroke-width="1.2"/>',
-        render_lights(),
+        f'stroke="{INK}" stroke-width="2.5"/>',
+        f'<path d="M23 16H16V23" fill="none" stroke="{INK}" stroke-width="1.2"/>',
+        f'<path d="M{width - 23} 16H{width - 16}V23" fill="none" stroke="{INK}" stroke-width="1.2"/>',
+        f'<path d="M23 {height - 16}H16V{height - 23}" fill="none" stroke="{INK}" stroke-width="1.2"/>',
+        f'<path d="M{width - 23} {height - 16}H{width - 16}V{height - 23}" fill="none" stroke="{INK}" stroke-width="1.2"/>',
         # Header
-        f'<text x="48" y="86" class="a" font-size="66" fill="{RED_L}">01</text>',
-        f'<text x="146" y="84" class="a" font-size="52" fill="{CREAM}">CONTRIBUTION LOG</text>',
-        f'<text x="592" y="82" class="v" font-size="36" fill="{GOLD_L}">live from GitHub</text>',
-        f'<text x="1192" y="58" class="mb" font-size="12" fill="{GOLD_L}" text-anchor="end" '
-        f'letter-spacing="1.4">@{LOGIN.upper()} / ONLY</text>',
+        f'<text x="48" y="86" class="a" font-size="66" fill="{ORANGE}">01</text>',
+        f'<text x="146" y="84" class="a" font-size="52" fill="{INK}">CONTRIBUTION LOG</text>',
+        f'<text x="1192" y="58" class="mb" font-size="12" fill="{INK}" text-anchor="end" '
+        f'letter-spacing="1.4">LIVE ACTIVITY / @{LOGIN.upper()} ONLY</text>',
         f'<text x="1192" y="78" class="m" font-size="12" fill="{MUTED}" text-anchor="end" '
-        f'letter-spacing="1.4">{date_range}</text>',
-        f'<path d="M48 104H1192" stroke="{GOLD}" stroke-width="1.6" opacity="0.5"/>',
-        # Headline
-        f'<text x="48" y="186" class="a" font-size="{number_size}" fill="{CREAM}">{total}</text>',
-        f'<text x="{fmt(text_x)}" y="154" class="gb" font-size="19" fill="{CREAM}">'
-        f'contributions in the last year</text>',
-        f'<text x="{fmt(text_x)}" y="180" class="m" font-size="12.5" fill="{MUTED}">{esc(subline)}</text>',
-        f'<text x="1192" y="148" class="mb" font-size="11.5" fill="{GOLD_L}" text-anchor="end" '
-        f'letter-spacing="1.1">LIVE SNAPSHOT \u00b7 {snapshot}</text>',
-        f'<text x="1192" y="169" class="m" font-size="11" fill="{MUTED}" text-anchor="end" '
-        f'letter-spacing="0.9">NEXT UPDATE \u00b7 {next_update}</text>',
-        f'<text x="1192" y="190" class="mb" font-size="10.5" fill="{MUTED}" text-anchor="end" '
-        f'letter-spacing="0.9">1 CONTRIBUTOR \u00b7 @{LOGIN.upper()}</text>',
+        f'letter-spacing="1.4">{date_range} \u00b7 SNAPSHOT {snapshot}</text>',
+        f'<path d="M48 104H1192" stroke="{INK}" stroke-width="2"/>',
         render_heatmap(stats),
-        render_candles(stats),
-        render_activity_card(stats),
+        # Stats panel
+        f'<path d="M950 136V288" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<text x="962" y="176" class="a" font-size="46" fill="{ORANGE}">{total}</text>',
+        f'<text x="963" y="196" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">CONTRIBUTIONS</text>',
+        f'<text x="1082" y="176" class="a" font-size="46" fill="{INK}">{stats["active_days"]}</text>',
+        f'<text x="1083" y="196" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">ACTIVE DAYS</text>',
+        f'<text x="962" y="256" class="a" font-size="46" fill="{INK}">{stats["longest_streak"]}</text>',
+        f'<text x="963" y="276" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">LONGEST STREAK</text>',
+        f'<text x="1082" y="256" class="a" font-size="46" fill="{INK}">{stats["best_count"]}</text>',
+        f'<text x="1083" y="276" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">BEST DAY \u00b7 {short_date_no_year(best_day).upper()}</text>',
+        f'<path d="M962 216H1192" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<path d="M1072 136V288" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<path d="M48 306H1192" stroke="{LINE}" stroke-width="1.5"/>',
+        render_cumulative(stats),
+        f'<path d="M768 324V506" stroke="{LINE}" stroke-width="1.5"/>',
+        render_last7(stats),
         # Footer
-        f'<path d="M48 628H1192" stroke="{GOLD}" stroke-width="1.2" opacity="0.35"/>',
-        f'<text x="48" y="648" class="m" font-size="10" fill="{MUTED}" letter-spacing="1.1">'
+        f'<path d="M48 522H1192" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<text x="48" y="540" class="m" font-size="10" fill="{MUTED}" letter-spacing="1.1">'
         f'SOURCE: GITHUB GRAPHQL API \u00b7 @{LOGIN.upper()} ONLY \u00b7 SNAPSHOT {snapshot}</text>',
-        f'<text x="1192" y="648" class="mb" font-size="10" fill="{MUTED}" text-anchor="end" '
-        f'letter-spacing="1.1">KEVXCODE / WINTER REPORT / 01</text>',
+        f'<text x="1192" y="540" class="mb" font-size="10" fill="{MUTED}" text-anchor="end" '
+        f'letter-spacing="1.1">KEVXCODE FIELD REPORT / 01</text>',
         '</svg>',
     ]
     return "".join(parts)
 
 
-LANG_COLORS = ["#1B5E45", "#C21F2F", "#D9A13B", "#9C5A2E", "#3E7C96", "#A8A395"]
+LANG_COLORS = [BLUE, ORANGE, GREEN, GOLD, INK, "#9C9A93"]
 
 
 def format_bytes(n: int) -> str:
@@ -784,20 +655,6 @@ def language_rows(data: dict) -> tuple[list[dict], int]:
     return display, total
 
 
-def holly_group(x: float, y: float, rotation: float, scale: float = 0.92) -> str:
-    return (
-        f'<g transform="translate({fmt(x)} {fmt(y)}) rotate({fmt(rotation)}) scale({fmt(scale)})">'
-        '<g transform="rotate(-27)"><path d="M0 0C10 11 30 14 46 4C34 -5 14 -9 0 0Z" fill="#1B5E45"/>'
-        '<path d="M6 2C18 5 28 5 38 3" stroke="#0C2B21" stroke-width="1.3" fill="none" opacity="0.55"/></g>'
-        '<g transform="rotate(27)"><path d="M0 0C10 -11 30 -14 46 -4C34 5 14 9 0 0Z" fill="#1B5E45"/>'
-        '<path d="M6 -2C18 -5 28 -5 38 -3" stroke="#0C2B21" stroke-width="1.3" fill="none" opacity="0.55"/></g>'
-        '<circle cx="-3" cy="0" r="5.2" fill="#C21F2F"/><circle cx="5.5" cy="-5" r="4.8" fill="#C21F2F"/>'
-        '<circle cx="5.5" cy="6" r="4.4" fill="#C21F2F"/>'
-        '<circle cx="-4.5" cy="-1.5" r="1.5" fill="#F06972" opacity="0.85"/>'
-        '<circle cx="4" cy="-6.5" r="1.3" fill="#F06972" opacity="0.85"/></g>'
-    )
-
-
 def render_languages_svg(data: dict, today: dt.date) -> str:
     width, height = 1240, 456
     rows, total = language_rows(data)
@@ -812,86 +669,76 @@ def render_languages_svg(data: dict, today: dt.date) -> str:
         f"({code_count} with code reported): {desc}."
     )
 
-    css = (
-        ".a{font-family:'Anton',Impact,'Arial Narrow',sans-serif;font-weight:400}"
-        ".g{font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;font-weight:500}"
-        ".gb{font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;font-weight:700}"
-        ".m{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:500}"
-        ".mb{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:700}"
-        ".v{font-family:'Great Vibes','Segoe Script',cursive;font-weight:400}"
-    ) + font_css()
-
+    css = base_css()
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}" fill="none" role="img" aria-label="{esc(aria)}">',
-        f'<defs><style>{css}</style>'
-        '<pattern id="snowpat" width="56" height="56" patternUnits="userSpaceOnUse">'
-        '<g stroke="#EAE0CB" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.85">'
-        '<path d="M21.0 28.0L35.0 28.0"/><path d="M24.5 21.9L31.5 34.1"/>'
-        '<path d="M31.5 21.9L24.5 34.1"/>'
-        '<circle cx="28.0" cy="28.0" r="1.3" fill="#EAE0CB" stroke="none"/></g></pattern>',
+        f'<defs><style>{css}</style>',
+        f'<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">'
+        f'<path d="M40 0H0V40" fill="none" stroke="{GRID}" stroke-width="1"/></pattern>',
+        f'<pattern id="gridbold" width="160" height="160" patternUnits="userSpaceOnUse">'
+        f'<path d="M160 0H0V160" fill="none" stroke="{GRID}" stroke-width="1.4"/></pattern>',
         '</defs>',
-        f'<rect width="{width}" height="{height}" fill="{CREAM}"/>',
-        f'<rect width="{width}" height="{height}" fill="url(#snowpat)"/>',
+        f'<rect width="{width}" height="{height}" fill="{BG}"/>',
+        f'<rect width="{width}" height="{height}" fill="url(#grid)" opacity="0.55"/>',
         f'<rect x="1.5" y="1.5" width="{width - 3}" height="{height - 3}" fill="none" '
-        f'stroke="{BG2}" stroke-width="2.5"/>',
-        f'<path d="M23 16H16V23" fill="none" stroke="{BG2}" stroke-width="1.2"/>',
-        f'<path d="M{width - 23} 16H{width - 16}V23" fill="none" stroke="{BG2}" stroke-width="1.2"/>',
-        f'<path d="M23 {height - 16}H16V{height - 23}" fill="none" stroke="{BG2}" stroke-width="1.2"/>',
-        f'<path d="M{width - 23} {height - 16}H{width - 16}V{height - 23}" fill="none" stroke="{BG2}" stroke-width="1.2"/>',
+        f'stroke="{INK}" stroke-width="2.5"/>',
+        f'<path d="M23 16H16V23" fill="none" stroke="{INK}" stroke-width="1.2"/>',
+        f'<path d="M{width - 23} 16H{width - 16}V23" fill="none" stroke="{INK}" stroke-width="1.2"/>',
+        f'<path d="M23 {height - 16}H16V{height - 23}" fill="none" stroke="{INK}" stroke-width="1.2"/>',
+        f'<path d="M{width - 23} {height - 16}H{width - 16}V{height - 23}" fill="none" stroke="{INK}" stroke-width="1.2"/>',
         # Header
-        f'<text x="48" y="86" class="a" font-size="66" fill="{RED}">02</text>',
-        f'<text x="146" y="84" class="a" font-size="52" fill="{BG2}">LANGUAGE MIX</text>',
-        f'<text x="476" y="86" class="v" font-size="52" fill="{RED}">by the bytes</text>',
-        f'<text x="1192" y="58" class="mb" font-size="12" fill="{BG2}" text-anchor="end" '
-        f'letter-spacing="1.4">PUBLIC CODE / @{LOGIN.upper()} ONLY</text>',
-        f'<text x="1192" y="78" class="m" font-size="12" fill="#736F60" text-anchor="end" '
-        f'letter-spacing="1.4">GITHUB LANGUAGES API \u00b7 {date_str}</text>',
-        f'<path d="M48 104H1192" stroke="{BG2}" stroke-width="2"/>',
+        f'<text x="48" y="86" class="a" font-size="66" fill="{ORANGE}">02</text>',
+        f'<text x="146" y="84" class="a" font-size="52" fill="{INK}">LANGUAGE MIX</text>',
+        f'<text x="1192" y="58" class="mb" font-size="12" fill="{INK}" text-anchor="end" '
+        f'letter-spacing="1.4">PUBLIC CODE BY BYTES / @{LOGIN.upper()} ONLY</text>',
+        f'<text x="1192" y="78" class="m" font-size="12" fill="{MUTED}" text-anchor="end" '
+        f'letter-spacing="1.4">GITHUB LANGUAGES API \u00b7 SNAPSHOT {date_str}</text>',
+        f'<path d="M48 104H1192" stroke="{INK}" stroke-width="2"/>',
         # Donut chart
-        f'<circle cx="256" cy="276" r="136" stroke="#DDD3BC" stroke-width="1.5" stroke-dasharray="2 6"/>',
-        f'<path d="M256 137V129M395 276H403M256 415V423M117 276H109" stroke="#736F60" stroke-width="1.2"/>',
+        f'<circle cx="256" cy="268" r="134" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="2 6"/>',
+        f'<path d="M256 134V126M390 268H398M256 402V410M122 268H114" stroke="{MUTED}" stroke-width="1.2"/>',
     ]
 
     if total > 0 and rows:
         if len(rows) == 1:
             parts.append(
-                f'<circle cx="256" cy="276" r="90" fill="none" stroke="{rows[0]["color"]}" stroke-width="48"/>'
+                f'<circle cx="256" cy="268" r="90" fill="none" stroke="{rows[0]["color"]}" stroke-width="48"/>'
             )
         else:
             circumference = 2 * math.pi * 90
             offset = 0.0
             for row in rows:
+                if row["pct"] <= 0:
+                    continue
                 seg = row["pct"] / 100 * circumference
                 dash = max(seg - 2.4, 0.6)
                 parts.append(
-                    f'<circle cx="256" cy="276" r="90" fill="none" stroke="{row["color"]}" '
+                    f'<circle cx="256" cy="268" r="90" fill="none" stroke="{row["color"]}" '
                     f'stroke-width="48" stroke-dasharray="{fmt(dash)} {fmt(circumference - dash)}" '
-                    f'stroke-dashoffset="{fmt(-offset)}" transform="rotate(-90 256 276)"/>'
+                    f'stroke-dashoffset="{fmt(-offset)}" transform="rotate(-90 256 268)"/>'
                 )
                 offset += seg
     else:
         parts.append(
-            '<circle cx="256" cy="276" r="90" fill="none" stroke="#E9DFC9" stroke-width="48"/>'
+            f'<circle cx="256" cy="268" r="90" fill="none" stroke="#E9DFC9" stroke-width="48"/>'
         )
 
     parts += [
-        f'<text x="256" y="274" class="a" font-size="40" fill="{BG2}" text-anchor="middle">{total_label}</text>',
-        f'<text x="256" y="293" class="mb" font-size="9.5" fill="#A9700F" text-anchor="middle" '
-        f'letter-spacing="1.3">PUBLIC CODE</text>',
-        f'<text x="256" y="309" class="m" font-size="8.5" fill="#736F60" text-anchor="middle" '
+        f'<text x="256" y="266" class="a" font-size="42" fill="{INK}" text-anchor="middle">{total_label}</text>',
+        f'<text x="256" y="286" class="mb" font-size="9.5" fill="{MUTED}" text-anchor="middle" '
+        f'letter-spacing="1.5">PUBLIC CODE</text>',
+        f'<text x="256" y="302" class="m" font-size="8.5" fill="{MUTED}" text-anchor="middle" '
         f'letter-spacing="0.5">{total_bytes_label}</text>',
-        holly_group(254, 160, -28),
-        holly_group(258, 160, -152),
         # Language table
-        f'<text x="520" y="126" class="mb" font-size="9.5" fill="#736F60" letter-spacing="1.4">LANGUAGE / BYTES</text>',
-        f'<text x="1192" y="126" class="mb" font-size="9.5" fill="#736F60" text-anchor="end" '
+        f'<text x="520" y="126" class="mb" font-size="9.5" fill="{MUTED}" letter-spacing="1.4">LANGUAGE / BYTES</text>',
+        f'<text x="1192" y="126" class="mb" font-size="9.5" fill="{MUTED}" text-anchor="end" '
         f'letter-spacing="1.4">SHARE</text>',
     ]
 
     if not rows:
         parts.append(
-            f'<text x="520" y="170" class="gb" font-size="19" fill="{BG2}">No public code reported yet</text>'
+            f'<text x="520" y="170" class="gb" font-size="19" fill="{INK}">No public code reported yet</text>'
         )
     else:
         row_y = 158
@@ -900,18 +747,18 @@ def render_languages_svg(data: dict, today: dt.date) -> str:
             bytes_x = 520 + len(row["name"]) * 9.3 + 21
             bar_w = max(row["pct"] / 100 * 672, 1.5) if total else 0
             parts.append(
-                f'<text x="520" y="{row_y}" class="gb" font-size="19" fill="{BG2}">{name}</text>'
+                f'<text x="520" y="{row_y}" class="gb" font-size="19" fill="{INK}">{name}</text>'
             )
             parts.append(
-                f'<text x="{fmt(bytes_x)}" y="{row_y - 1}" class="m" font-size="10.5" fill="#736F60">'
+                f'<text x="{fmt(bytes_x)}" y="{row_y - 1}" class="m" font-size="10.5" fill="{MUTED}">'
                 f'{format_grouped(row["bytes"])} B</text>'
             )
             parts.append(
-                f'<text x="1192" y="{row_y + 2}" class="a" font-size="24" fill="{BG2}" '
+                f'<text x="1192" y="{row_y + 2}" class="a" font-size="24" fill="{INK}" '
                 f'text-anchor="end">{row["pct"]:.1f}%</text>'
             )
             parts.append(
-                f'<rect x="520" y="{row_y + 11}" width="672" height="9" fill="#E9DFC9"/>'
+                f'<rect x="520" y="{row_y + 11}" width="672" height="9" fill="#E5DFD1"/>'
             )
             parts.append(
                 f'<rect x="520" y="{row_y + 11}" width="{fmt(bar_w)}" height="9" fill="{row["color"]}"/>'
@@ -922,30 +769,37 @@ def render_languages_svg(data: dict, today: dt.date) -> str:
             note_y = 158 + len(rows) * 44 + 6
             extra_repo_text = f"{repo_count} public non-fork repos scanned \u00b7 {code_count} with code reported"
             parts.append(
-                f'<text x="520" y="{note_y}" class="m" font-size="10.5" fill="#736F60" '
+                f'<text x="520" y="{note_y}" class="m" font-size="10.5" fill="{MUTED}" '
                 f'letter-spacing="0.8">{extra_repo_text.upper()}</text>'
             )
 
     parts += [
-        f'<path d="M48 414H1192" stroke="#DDD3BC" stroke-width="1.5"/>',
-        f'<text x="48" y="432" class="m" font-size="10" fill="#736F60" letter-spacing="1.1">'
+        f'<path d="M48 414H1192" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<text x="48" y="432" class="m" font-size="10" fill="{MUTED}" letter-spacing="1.1">'
         f'SOURCE: GITHUB LANGUAGES API \u00b7 {repo_count} PUBLIC NON-FORK REPOS \u00b7 '
         f'{code_count} WITH CODE REPORTED</text>',
-        f'<text x="1192" y="432" class="mb" font-size="10" fill="#736F60" text-anchor="end" '
-        f'letter-spacing="1.1">KEVXCODE / WINTER REPORT / 02</text>',
+        f'<text x="1192" y="432" class="mb" font-size="10" fill="{MUTED}" text-anchor="end" '
+        f'letter-spacing="1.1">KEVXCODE FIELD REPORT / 02</text>',
         '</svg>',
     ]
     return "".join(parts)
 
 
 def update_footer(footer_svg: str, today: dt.date) -> str:
-    out = footer_svg.replace("@kevxcode  +  @kevindepro10-cool", "@kevxcode")
-    out = re.sub(
+    out = footer_svg
+    date_str = short_date(today).upper()
+    aria = f"Think. Build. Improve. Repeat. KevXCode field report, issue 2026. Snapshot {short_date(today)}."
+    out, n = re.subn(r'aria-label="[^"]*"', f'aria-label="{esc(aria)}"', out, count=1)
+    if n != 1:
+        raise RuntimeError("footer aria-label not found")
+    out, n = re.subn(
         r"SNAPSHOT \d{1,2} [A-Z]{3} \d{4} \u00b7 REV\. \d+",
-        lambda m: f"SNAPSHOT {short_date(today).upper()} \u00b7 REV. 06",
+        f"SNAPSHOT {date_str} \u00b7 REV. {REV}",
         out,
         count=1,
     )
+    if n != 1:
+        raise RuntimeError("footer snapshot marker not found")
     return out
 
 
@@ -956,37 +810,94 @@ def update_hero(hero_svg: str, stats: dict, today: dt.date) -> str:
     streak = stats["longest_streak"]
     date_str = short_date(today).upper()
 
-    out, n = re.subn(
-        r'(<text x="1010" y="356"[^>]*>)\d+(</text>)',
-        lambda m: f"{m.group(1)}{total}{m.group(2)}",
-        out,
-        count=1,
+    aria = (
+        f"KEVXCODE \u2014 field report 2026. Software developer, creator, builder. "
+        f"{total} contributions in the last 12 months, {active} active days, "
+        f"a {streak} day longest streak."
     )
-    print(f"hero total replacements: {n}")
-    out = out.replace("BOTH ACCOUNTS COMBINED", "ONLY @KEVXCODE")
-    out, n = re.subn(
-        r'(<text x="970" y="447"[^>]*>)\d+(</text>)',
-        lambda m: f"{m.group(1)}{active}{m.group(2)}",
-        out,
-        count=1,
-    )
-    print(f"hero active replacements: {n}")
-    out, n = re.subn(
-        r'(<text x="1050" y="447"[^>]*>)\d+(</text>)',
-        lambda m: f"{m.group(1)}{streak}{m.group(2)}",
-        out,
-        count=1,
-    )
-    print(f"hero streak replacements: {n}")
-    out, n = re.subn(r">\d+-DAY STREAK<", f">{streak}-DAY STREAK<", out, count=1)
-    print(f"hero streak label replacements: {n}")
+    out, n = re.subn(r'aria-label="[^"]*"', f'aria-label="{esc(aria)}"', out, count=1)
+    if n != 1:
+        raise RuntimeError("hero aria-label not found")
     out, n = re.subn(
         r"REV\. \d+ \u2014 \d{1,2} [A-Z]{3} \d{4}",
-        lambda m: f"REV. 06 \u2014 {date_str}",
+        f"REV. {REV} \u2014 {date_str}",
         out,
         count=1,
     )
-    print(f"hero date replacements: {n}")
+    if n != 1:
+        raise RuntimeError("hero revision marker not found")
+    out, n = re.subn(
+        r'(<text x="48" y="447"[^>]*>).*?(</text>)',
+        r"\g<1>@kevxcode\g<2>",
+        out,
+        count=1,
+        flags=re.S,
+    )
+    if n != 1:
+        raise RuntimeError("hero handle line not found")
+    out, n = re.subn(
+        r'(<text x="878" y="296"[^>]*>)\d+(</text>)',
+        rf"\g<1>{total}\g<2>",
+        out,
+        count=1,
+    )
+    if n != 1:
+        raise RuntimeError("hero total not found")
+    out, n = re.subn(
+        r'(<text x="882" y="350"[^>]*>)\d+(</text>)',
+        rf"\g<1>{active}\g<2>",
+        out,
+        count=1,
+    )
+    if n != 1:
+        raise RuntimeError("hero active days not found")
+    out, n = re.subn(
+        r'(<text x="1050" y="350"[^>]*>)\d+(</text>)',
+        rf"\g<1>{streak}\g<2>",
+        out,
+        count=1,
+    )
+    if n != 1:
+        raise RuntimeError("hero streak not found")
+
+    # Replace the static monthly bars with live totals for every month in the
+    # rolling 12-month window (typically 13 calendar months, e.g. Dec -> Dec).
+    start, end = stats["range_start"], stats["range_end"]
+    months: list[tuple[int, int]] = []
+    year, month = start.year, start.month
+    while (year, month) <= (end.year, end.month):
+        months.append((year, month))
+        if month == 12:
+            year, month = year + 1, 1
+        else:
+            month += 1
+    monthly = {key: 0 for key in months}
+    for d in stats["days"]:
+        date = dt.date.fromisoformat(d["date"])
+        key = (date.year, date.month)
+        if key in monthly:
+            monthly[key] += d["count"]
+    counts = [monthly[key] for key in months]
+    max_m = max(counts) or 1
+    bars = []
+    for i, count in enumerate(counts):
+        x = 886.0 + i * 23.1
+        h = 1.4 if count == 0 else max(1.4, count / max_m * 46.0)
+        y = 462.0 - h
+        opacity = "0.28" if count == 0 else "1"
+        bars.append(
+            f'<rect x="{fmt(x)}" y="{fmt(y)}" width="15" height="{fmt(h)}" '
+            f'fill="{INK}" opacity="{opacity}"/>'
+        )
+    out, n = re.subn(
+        r'<rect x="886(?:\.0)?"[^>]*/>(?:\s*<rect x="[^"]+"[^>]*/>)*\s*(?=<path d="M882 463H1182")',
+        "".join(bars) + "\n  ",
+        out,
+        count=1,
+        flags=re.S,
+    )
+    if n != 1:
+        raise RuntimeError("hero monthly bars not found")
     return out
 
 
@@ -1000,13 +911,13 @@ def main() -> int:
     stats = compute_stats(collection, today)
 
     svg = render_svg(stats)
-    CONTRIB_PATH.write_text(svg, encoding="utf-8")
+    CONTRIB_PATH.write_text(svg, encoding="utf-8", newline="\n")
     print(f"wrote {CONTRIB_PATH} ({len(svg)} chars)")
 
     try:
         lang_data = fetch_languages(token)
         lang_svg = render_languages_svg(lang_data, today)
-        LANG_PATH.write_text(lang_svg, encoding="utf-8")
+        LANG_PATH.write_text(lang_svg, encoding="utf-8", newline="\n")
         print(f"wrote {LANG_PATH} ({len(lang_svg)} chars)")
     except Exception as exc:  # keep the contribution log updating even if languages fail
         print(f"WARNING: could not refresh language mix: {exc}", file=sys.stderr)
@@ -1015,19 +926,23 @@ def main() -> int:
         hero = HERO_PATH.read_text(encoding="utf-8")
         new_hero = update_hero(hero, stats, today)
         if new_hero != hero:
-            HERO_PATH.write_text(new_hero, encoding="utf-8")
+            HERO_PATH.write_text(new_hero, encoding="utf-8", newline="\n")
             print(f"updated {HERO_PATH}")
         else:
             print("hero unchanged")
+    else:
+        print(f"WARNING: missing {HERO_PATH}", file=sys.stderr)
 
     if FOOTER_PATH.exists():
         footer = FOOTER_PATH.read_text(encoding="utf-8")
         new_footer = update_footer(footer, today)
         if new_footer != footer:
-            FOOTER_PATH.write_text(new_footer, encoding="utf-8")
+            FOOTER_PATH.write_text(new_footer, encoding="utf-8", newline="\n")
             print(f"updated {FOOTER_PATH}")
         else:
             print("footer unchanged")
+    else:
+        print(f"WARNING: missing {FOOTER_PATH}", file=sys.stderr)
     return 0
 
 
