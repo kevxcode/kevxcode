@@ -34,6 +34,7 @@ TRACKED_FILES = [
     "assets/report-languages.svg",
     "assets/report-hero.svg",
     "assets/report-footer.svg",
+    "README.md",
 ]
 
 
@@ -238,9 +239,10 @@ def main() -> int:
     try:
         token = resolve_token()
         run_generator(token)
-        for rel in TRACKED_FILES:
+        svg_files = [rel for rel in TRACKED_FILES if rel.lower().endswith(".svg")]
+        for rel in svg_files:
             load_svg(rel)
-        log(f"XML validation passed for {len(TRACKED_FILES)} SVGs.")
+        log(f"XML validation passed for {len(svg_files)} SVGs.")
         stamp = dt.date.today().isoformat()
         push_paths(
             token,

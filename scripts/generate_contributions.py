@@ -27,7 +27,8 @@ CONTRIB_PATH = ASSETS / "report-contributions.svg"
 LANG_PATH = ASSETS / "report-languages.svg"
 HERO_PATH = ASSETS / "report-hero.svg"
 FOOTER_PATH = ASSETS / "report-footer.svg"
-REV = "07"
+README_PATH = ROOT / "README.md"
+REV = "08"
 
 # Editorial field-report palette (non-seasonal)
 BG = "#F3EFE4"
@@ -48,6 +49,11 @@ GOLD = "#D99A00"
 
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
           "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+WEEKDAYS_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+README_START = "<!-- TODAY:START -->"
+README_END = "<!-- TODAY:END -->"
 
 QUERY = """
 query($login: String!) {
@@ -80,12 +86,47 @@ query($login: String!) {
 }
 """
 
+TODAY_QUERY = """
+query($login: String!, $from: DateTime!, $to: DateTime!) {
+  user(login: $login) {
+    contributionsCollection(from: $from, to: $to) {
+      contributionCalendar {
+        totalContributions
+      }
+      commitContributionsByRepository(maxRepositories: 100) {
+        repository { nameWithOwner owner { login } }
+        contributions { totalCount }
+      }
+      issueContributionsByRepository(maxRepositories: 100) {
+        repository { nameWithOwner owner { login } }
+        contributions { totalCount }
+      }
+      pullRequestContributionsByRepository(maxRepositories: 100) {
+        repository { nameWithOwner owner { login } }
+        contributions { totalCount }
+      }
+      pullRequestReviewContributionsByRepository(maxRepositories: 100) {
+        repository { nameWithOwner owner { login } }
+        contributions { totalCount }
+      }
+    }
+  }
+}
+"""
+
 CATEGORIES = (
     ("commits", "commitContributionsByRepository"),
     ("reviews", "pullRequestReviewContributionsByRepository"),
     ("issues", "issueContributionsByRepository"),
     ("prs", "pullRequestContributionsByRepository"),
 )
+
+CATEGORY_LABELS = {
+    "commits": ("commit", "commits"),
+    "reviews": ("code review", "code reviews"),
+    "issues": ("issue", "issues"),
+    "prs": ("pull request", "pull requests"),
+}
 
 
 def esc(value: object) -> str:
@@ -121,6 +162,61 @@ def fetch_contributions(token: str) -> dict:
     if not user:
         raise SystemExit(f"GitHub user {LOGIN!r} not found")
     return user["contributionsCollection"]
+
+
+def fetch_today(token: str, today: dt.date) -> dict:
+    """Fetch today's contribution breakdown (counts by type and repository)."""
+    start = f"{today.isoformat()}T00:00:00Z"
+    end = f"{today.isoformat()}T23:59:59Z"
+    payload = json.dumps({
+        "query": TODAY_QUERY,
+        "variables": {"login": LOGIN, "from": start, "to": end},
+    }).encode()
+    req = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": "kevxcode-contribution-log",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"GitHub API error {exc.code}: {detail}") from exc
+    if data.get("errors"):
+        raise RuntimeError("GitHub GraphQL errors: " + json.dumps(data["errors"]))
+    user = (data.get("data") or {}).get("user")
+    if not user:
+        raise RuntimeError(f"GitHub user {LOGIN!r} not found")
+    collection = user["contributionsCollection"]
+
+    counts = {key: 0 for key, _ in CATEGORIES}
+    repo_parts: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for key, field in CATEGORIES:
+        for entry in collection.get(field) or []:
+            amount = int(entry["contributions"]["totalCount"])
+            counts[key] += amount
+            repo = entry["repository"]
+            owner = (repo.get("owner") or {}).get("login", "")
+            if owner.lower() == LOGIN.lower():
+                repo_parts[repo["nameWithOwner"]][key] += amount
+
+    repos = []
+    for name, parts in repo_parts.items():
+        active = {key: value for key, value in parts.items() if value > 0}
+        if not active:
+            continue
+        repos.append({"name": name, "total": sum(active.values()), "parts": active})
+    repos.sort(key=lambda item: (-item["total"], item["name"].lower()))
+
+    calendar_total = int(collection["contributionCalendar"]["totalContributions"])
+    total = max(calendar_total, sum(counts.values()))
+    return {"total": total, "counts": counts, "repos": repos}
 
 
 def api_get(token: str, path: str):
@@ -233,6 +329,10 @@ def compute_stats(cl: dict, today: dt.date) -> dict:
     percentages = split_percentages(counts)
 
     last7 = days[-7:] if len(days) >= 7 else days
+    today_count = next(
+        (d["count"] for d in days if d["date"] == today.isoformat()),
+        0,
+    )
 
     return {
         "weeks": weeks,
@@ -248,6 +348,7 @@ def compute_stats(cl: dict, today: dt.date) -> dict:
         "percentages": percentages,
         "last7": last7,
         "today": today,
+        "today_count": today_count,
     }
 
 
@@ -290,11 +391,24 @@ def base_css() -> str:
         ".gb{font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;font-weight:700}"
         ".m{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:500}"
         ".mb{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:700}"
+        ".day rect{transition:stroke .12s ease,stroke-width .12s ease}"
+        ".day:hover rect{stroke:#121418;stroke-width:1.5}"
+        ".bar rect{transition:stroke .12s ease,stroke-width .12s ease}"
+        ".bar:hover rect{stroke:#121418;stroke-width:1.5}"
+        ".wk path{opacity:0;transition:opacity .12s ease}"
+        ".wk:hover path{opacity:0.55}"
     ) + font_css()
 
 
+def day_title(date: dt.date, count: int, today: dt.date | None = None) -> str:
+    label = f"{WEEKDAYS_SHORT[date.weekday()]} {date.day} {MONTHS_SHORT[date.month - 1]} {date.year}"
+    unit = "contribution" if count == 1 else "contributions"
+    suffix = " (today)" if today is not None and date == today else ""
+    return f"{label} \u2014 {count} {unit}{suffix}"
+
+
 def render_heatmap(stats: dict) -> str:
-    x0, y0 = 92, 150
+    x0, y0 = 92, 262
     step_x, step_y = 16, 16
     cell = 12
     weeks = stats["weeks"]
@@ -321,7 +435,7 @@ def render_heatmap(stats: dict) -> str:
             continue
         last_label_x = x
         parts.append(
-            f'<text x="{fmt(x)}" y="138" class="mb" font-size="10.5" '
+            f'<text x="{fmt(x)}" y="250" class="mb" font-size="10.5" '
             f'fill="{MUTED}" letter-spacing="0.8">{name}</text>'
         )
 
@@ -333,7 +447,7 @@ def render_heatmap(stats: dict) -> str:
             f'text-anchor="end" letter-spacing="0.6">{name}</text>'
         )
 
-    # Cells
+    # Cells (each wrapped in a group with a native hover tooltip)
     for d in stats["days"]:
         col = d["week"]
         date = dt.date.fromisoformat(d["date"])
@@ -342,15 +456,20 @@ def render_heatmap(stats: dict) -> str:
         y = y0 + row * step_y
         count = d["count"]
         color = LEVEL_COLORS[level_for(count)]
-        parts.append(
+        inner = [
             f'<rect x="{fmt(x)}" y="{fmt(y)}" width="{cell}" height="{cell}" '
             f'fill="{color}"/>'
-        )
+        ]
         if date == today:
-            parts.append(
+            inner.append(
                 f'<rect x="{fmt(x + 0.75)}" y="{fmt(y + 0.75)}" width="{cell - 1.5}" '
                 f'height="{cell - 1.5}" fill="none" stroke="{INK}" stroke-width="1.2"/>'
             )
+        parts.append(
+            f'<g class="day"><title>{esc(day_title(date, count, today))}</title>'
+            + "".join(inner)
+            + "</g>"
+        )
 
     # Legend, right-aligned to the grid
     grid_right = x0 + max(len(weeks) - 1, 0) * step_x + cell
@@ -358,7 +477,7 @@ def render_heatmap(stats: dict) -> str:
     gap = 3
     legend_w = 32 + 5 * (sw + gap) - gap + 8 + 34
     lx = grid_right - legend_w
-    ly = 274
+    ly = 386
     parts.append(
         f'<text x="{fmt(lx)}" y="{fmt(ly + 10)}" class="mb" font-size="9.5" '
         f'fill="{MUTED}" text-anchor="end" letter-spacing="0.8">LESS</text>'
@@ -373,12 +492,116 @@ def render_heatmap(stats: dict) -> str:
         f'<text x="{fmt(sx + 5 * (sw + gap) - gap + 8)}" y="{fmt(ly + 10)}" '
         f'class="mb" font-size="9.5" fill="{MUTED}" letter-spacing="0.8">MORE</text>'
     )
+    parts.append(
+        f'<text x="92" y="{fmt(ly + 10)}" class="m" font-size="9.5" fill="{MUTED}" '
+        f'letter-spacing="0.8">HOVER A CELL FOR DATE + COUNT</text>'
+    )
     return "".join(parts)
+
+
+def render_today(stats: dict, today_data: dict) -> str:
+    today = stats["today"]
+    total = int(today_data.get("total", stats["today_count"]))
+    counts = today_data.get("counts") or {key: 0 for key, _ in CATEGORIES}
+    repos = today_data.get("repos") or []
+
+    date_label = f"{WEEKDAYS_SHORT[today.weekday()].upper()} {short_date(today).upper()}"
+    unit = "contribution" if total == 1 else "contributions"
+    repo_desc = ", ".join(f"{r['name']} ({r['total']})" for r in repos) or "none"
+    tip = (
+        f"Today, {date_label}: {total} {unit} \u2014 commits {counts['commits']}, "
+        f"code reviews {counts['reviews']}, issues {counts['issues']}, "
+        f"pull requests {counts['prs']}; repositories: {repo_desc}"
+    )
+
+    parts: list[str] = [
+        f'<g class="today"><title>{esc(tip)}</title>',
+        f'<rect x="48" y="118" width="1144" height="96" fill="{PANEL}" stroke="{INK}" stroke-width="1.5"/>',
+        f'<rect x="48" y="118" width="6" height="96" fill="{ORANGE}"/>',
+        f'<text x="70" y="142" class="mb" font-size="11" fill="{ORANGE_D}" letter-spacing="1.5">TODAY</text>',
+        f'<text x="70" y="158" class="m" font-size="10" fill="{MUTED}" letter-spacing="0.8">{date_label}</text>',
+        f'<text x="70" y="202" class="a" font-size="50" fill="{ORANGE if total > 0 else INK}">{total}</text>',
+    ]
+    num_w = max(len(str(total)), 1) * 27
+    label_x = 70 + num_w + 12
+    parts += [
+        f'<text x="{fmt(label_x)}" y="186" class="mb" font-size="10" fill="{MUTED}" letter-spacing="0.8">CONTRIBUTIONS</text>',
+        f'<text x="{fmt(label_x)}" y="200" class="mb" font-size="10" fill="{MUTED}" letter-spacing="0.8">TODAY</text>',
+        f'<path d="M300 132V200" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<text x="320" y="142" class="mb" font-size="10" fill="{MUTED}" letter-spacing="1.2">BY ACTIVITY</text>',
+    ]
+
+    columns = (
+        ("commits", "COMMITS"),
+        ("reviews", "CODE REVIEWS"),
+        ("issues", "ISSUES"),
+        ("prs", "PULL REQUESTS"),
+    )
+    for i, (key, label) in enumerate(columns):
+        x = 320 + i * 110
+        value = int(counts.get(key, 0))
+        fill = ORANGE_D if value > 0 else MUTED
+        parts.append(
+            f'<text x="{x}" y="178" class="a" font-size="28" fill="{fill}">{value}</text>'
+        )
+        parts.append(
+            f'<text x="{x}" y="196" class="mb" font-size="9" fill="{MUTED}" letter-spacing="0.6">{label}</text>'
+        )
+
+    parts.append(f'<path d="M760 132V200" stroke="{LINE}" stroke-width="1.5"/>')
+    repo_label = "REPOSITORIES TODAY"
+    if len(repos) > 3:
+        repo_label += f" (+{len(repos) - 3} MORE)"
+    parts.append(
+        f'<text x="780" y="142" class="mb" font-size="10" fill="{MUTED}" letter-spacing="1.2">{repo_label}</text>'
+    )
+    if repos:
+        for i, repo in enumerate(repos[:3]):
+            y = 162 + i * 21
+            name = repo["name"]
+            amount = int(repo["total"])
+            parts_desc = ", ".join(
+                f"{amount_part} {CATEGORY_LABELS[key][0 if amount_part == 1 else 1]}"
+                for key, amount_part in repo.get("parts", {}).items()
+                if amount_part > 0
+            )
+            row_unit = "contribution" if amount == 1 else "contributions"
+            row_tip = f"{name} \u2014 {amount} {row_unit} today"
+            if parts_desc:
+                row_tip += f" ({parts_desc})"
+            parts.append(
+                f'<g><title>{esc(row_tip)}</title>'
+                f'<text x="780" y="{y}" class="gb" font-size="13" fill="{INK}">{esc(name)}</text>'
+                f'<text x="1176" y="{y + 1}" class="a" font-size="18" fill="{ORANGE_D}" text-anchor="end">{amount}</text>'
+                f'</g>'
+            )
+    else:
+        parts.append(
+            f'<text x="780" y="178" class="m" font-size="11" fill="{MUTED}">No @kevxcode repository activity yet today</text>'
+        )
+    parts.append("</g>")
+    return "".join(parts)
+
+
+def week_label(start: dt.date, end: dt.date) -> str:
+    if start == end:
+        return f"{start.day} {MONTHS_SHORT[start.month - 1]} {start.year}"
+    if start.year == end.year and start.month == end.month:
+        return f"{start.day}\u2013{end.day} {MONTHS_SHORT[start.month - 1]} {start.year}"
+    if start.year == end.year:
+        return (
+            f"{start.day} {MONTHS_SHORT[start.month - 1]} \u2013 "
+            f"{end.day} {MONTHS_SHORT[end.month - 1]} {start.year}"
+        )
+    return (
+        f"{start.day} {MONTHS_SHORT[start.month - 1]} {start.year} \u2013 "
+        f"{end.day} {MONTHS_SHORT[end.month - 1]} {end.year}"
+    )
 
 
 def render_cumulative(stats: dict) -> str:
     x_left, x_right = 92, 728
-    y_top, y_bottom = 360, 478
+    y_top, y_bottom = 472, 590
     width = x_right - x_left
     height = y_bottom - y_top
     days = stats["days"]
@@ -387,7 +610,7 @@ def render_cumulative(stats: dict) -> str:
 
     parts: list[str] = []
     parts.append(
-        f'<text x="92" y="336" class="mb" font-size="12" fill="{INK}" '
+        f'<text x="92" y="448" class="mb" font-size="12" fill="{INK}" '
         f'letter-spacing="1.3">CUMULATIVE CONTRIBUTIONS</text>'
     )
     if total > 0:
@@ -400,7 +623,7 @@ def render_cumulative(stats: dict) -> str:
     else:
         note = "NO CONTRIBUTIONS YET"
     parts.append(
-        f'<text x="728" y="336" class="m" font-size="10.5" fill="{MUTED}" '
+        f'<text x="728" y="448" class="m" font-size="10.5" fill="{MUTED}" '
         f'text-anchor="end" letter-spacing="0.7">{esc(note)}</text>'
     )
 
@@ -443,7 +666,7 @@ def render_cumulative(stats: dict) -> str:
             f'<path d="M{fmt(x)} {y_bottom}V{y_bottom + 4}" stroke="{INK}" stroke-width="1.2"/>'
         )
         parts.append(
-            f'<text x="{fmt(x)}" y="495" class="m" font-size="9.5" fill="{MUTED}" '
+            f'<text x="{fmt(x)}" y="607" class="m" font-size="9.5" fill="{MUTED}" '
             f'text-anchor="middle" letter-spacing="0.4">{MONTHS[month - 1]}</text>'
         )
 
@@ -477,6 +700,40 @@ def render_cumulative(stats: dict) -> str:
         f'<text x="{fmt(end_x - 12)}" y="{fmt(max(end_y - 14, y_top + 14))}" class="a" '
         f'font-size="19" fill="{INK}" text-anchor="end">{total}</text>'
     )
+
+    # Weekly hover targets: native tooltip with week total + cumulative, plus guide line.
+    day_index = {d["date"]: i for i, d in enumerate(days)}
+    cumulative_by_date: dict[str, int] = {}
+    running = 0
+    for d in days:
+        running += d["count"]
+        cumulative_by_date[d["date"]] = running
+    n = len(days)
+    for week in stats["weeks"]:
+        present = sorted(
+            (d for d in week["contributionDays"] if d["date"] in day_index),
+            key=lambda d: d["date"],
+        )
+        if not present:
+            continue
+        i0 = day_index[present[0]["date"]]
+        i1 = day_index[present[-1]["date"]]
+        x_start = max(x_left, x_left + ((i0 - 0.5) / max(n - 1, 1)) * width)
+        x_end = min(x_right, x_left + ((i1 + 0.5) / max(n - 1, 1)) * width)
+        week_total = sum(days[day_index[d["date"]]]["count"] for d in present)
+        cum = cumulative_by_date[present[-1]["date"]]
+        start_d = dt.date.fromisoformat(present[0]["date"])
+        end_d = dt.date.fromisoformat(present[-1]["date"])
+        unit = "contribution" if week_total == 1 else "contributions"
+        tip = f"Week {week_label(start_d, end_d)} \u2014 {week_total} {unit} \u00b7 cumulative {cum}"
+        mid = (x_start + x_end) / 2
+        parts.append(
+            f'<g class="wk"><title>{esc(tip)}</title>'
+            f'<rect x="{fmt(x_start)}" y="{y_top}" width="{fmt(x_end - x_start)}" '
+            f'height="{height}" fill="#000" fill-opacity="0" pointer-events="all"/>'
+            f'<path d="M{fmt(mid)} {y_top}V{y_bottom}" stroke="{INK}" stroke-width="1" '
+            f'stroke-dasharray="3 3"/></g>'
+        )
     return "".join(parts)
 
 
@@ -490,16 +747,16 @@ def render_last7(stats: dict) -> str:
     today = stats["today"]
 
     parts.append(
-        f'<text x="800" y="336" class="mb" font-size="12" fill="{INK}" '
+        f'<text x="800" y="448" class="mb" font-size="12" fill="{INK}" '
         f'letter-spacing="1.3">LAST 7 DAYS</text>'
     )
     parts.append(
-        f'<text x="1192" y="336" class="m" font-size="10.5" fill="{MUTED}" '
+        f'<text x="1192" y="448" class="m" font-size="10.5" fill="{MUTED}" '
         f'text-anchor="end" letter-spacing="0.7">{short_date_no_year(first).upper()} '
         f'\u2013 {short_date_no_year(last).upper()}</text>'
     )
     parts.append(
-        f'<path d="M800 482H1192" stroke="{INK}" stroke-width="1.5"/>'
+        f'<path d="M800 594H1192" stroke="{INK}" stroke-width="1.5"/>'
     )
 
     n = len(last7)
@@ -516,25 +773,30 @@ def render_last7(stats: dict) -> str:
         cx = centers[i]
         is_today = date == today
         h = 2.0 if count == 0 else max(2.0, count / max_c * max_h)
-        y = 482.0 - h
+        y = 594.0 - h
         fill = ORANGE if is_today else INK
-        parts.append(
-            f'<rect x="{fmt(cx - 18)}" y="{fmt(y)}" width="36" height="{fmt(h)}" fill="{fill}"/>'
-        )
-        parts.append(
-            f'<text x="{fmt(cx)}" y="{fmt(y - 7)}" class="mb" font-size="10.5" '
-            f'fill="{INK}" text-anchor="middle">{count}</text>'
-        )
         day_class = "mb" if is_today else "m"
         day_fill = INK if is_today else MUTED
+        tip = day_title(date, count, today)
+        today_tag = (
+            f'<text x="{fmt(cx)}" y="624" class="mb" font-size="8" fill="{ORANGE_D}" '
+            f'text-anchor="middle" letter-spacing="0.8">TODAY</text>'
+            if is_today else ""
+        )
         parts.append(
-            f'<text x="{fmt(cx)}" y="499" class="{day_class}" font-size="10" '
+            f'<g class="bar"><title>{esc(tip)}</title>'
+            f'<rect x="{fmt(cx - 18)}" y="{fmt(y)}" width="36" height="{fmt(h)}" fill="{fill}"/>'
+            f'<text x="{fmt(cx)}" y="{fmt(y - 7)}" class="mb" font-size="10.5" '
+            f'fill="{INK}" text-anchor="middle">{count}</text>'
+            f'<text x="{fmt(cx)}" y="611" class="{day_class}" font-size="10" '
             f'fill="{day_fill}" text-anchor="middle">{date.day}</text>'
+            f'{today_tag}'
+            f'</g>'
         )
     return "".join(parts)
 
 
-def render_svg(stats: dict) -> str:
+def render_svg(stats: dict, today_data: dict) -> str:
     total = stats["total"]
     today = stats["today"]
     tomorrow = today + dt.timedelta(days=1)
@@ -542,6 +804,9 @@ def render_svg(stats: dict) -> str:
     repos = stats["repos"]
     repo_names = [name for name, _ in repos]
     pct = stats["percentages"]
+    today_total = int(today_data.get("total", stats["today_count"]))
+    today_counts = today_data.get("counts") or {key: 0 for key, _ in CATEGORIES}
+    today_repos = today_data.get("repos") or []
 
     date_range = f"{short_date(stats['range_start']).upper()} \u2192 {short_date(stats['range_end']).upper()}"
     snapshot = short_date(today).upper()
@@ -561,16 +826,33 @@ def render_svg(stats: dict) -> str:
         f"{len(repos)} kevxcode repositor{'y' if len(repos) == 1 else 'ies'}"
         if repos else "no kevxcode repositories"
     )
+    today_unit = "contribution" if today_total == 1 else "contributions"
+    today_repo_sentence = (
+        "across " + ", ".join(r["name"] for r in today_repos)
+        if today_repos else "with no @kevxcode repository activity yet today"
+    )
     aria = (
         f"Contribution log for @{LOGIN}: {total} contributions in the last year, "
         f"{stats['active_days']} active days, {stats['longest_streak']}-day streak, "
         f"{best_text}; {repo_sentence} ({repo_phrase}); activity overview: "
         f"Commits {pct['commits']}%, Code review {pct['reviews']}%, "
         f"Issues {pct['issues']}%, Pull requests {pct['prs']}%. "
+        f"Today ({short_date(today)}): {today_total} {today_unit} "
+        f"(commits {today_counts['commits']}, code reviews {today_counts['reviews']}, "
+        f"issues {today_counts['issues']}, pull requests {today_counts['prs']}) "
+        f"{today_repo_sentence}. "
         f"Snapshot {short_date(today)}, next update {short_date(tomorrow)}."
     )
 
-    width, height = 1240, 566
+    total_tip = f"{total} contribution{'s' if total != 1 else ''} in the last 12 months"
+    active_tip = f"{stats['active_days']} active day{'s' if stats['active_days'] != 1 else ''} in the last 12 months"
+    streak_tip = f"{stats['longest_streak']}-day longest streak"
+    best_tip = (
+        f"Best day: {stats['best_count']} contribution"
+        f"{'s' if stats['best_count'] != 1 else ''} on {short_date(best_day)}"
+    )
+
+    width, height = 1240, 678
     css = base_css()
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
@@ -597,28 +879,33 @@ def render_svg(stats: dict) -> str:
         f'<text x="1192" y="78" class="m" font-size="12" fill="{MUTED}" text-anchor="end" '
         f'letter-spacing="1.4">{date_range} \u00b7 SNAPSHOT {snapshot}</text>',
         f'<path d="M48 104H1192" stroke="{INK}" stroke-width="2"/>',
+        render_today(stats, today_data),
         render_heatmap(stats),
         # Stats panel
-        f'<path d="M950 136V288" stroke="{LINE}" stroke-width="1.5"/>',
-        f'<text x="962" y="176" class="a" font-size="46" fill="{ORANGE}">{total}</text>',
-        f'<text x="963" y="196" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">CONTRIBUTIONS</text>',
-        f'<text x="1082" y="176" class="a" font-size="46" fill="{INK}">{stats["active_days"]}</text>',
-        f'<text x="1083" y="196" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">ACTIVE DAYS</text>',
-        f'<text x="962" y="256" class="a" font-size="46" fill="{INK}">{stats["longest_streak"]}</text>',
-        f'<text x="963" y="276" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">LONGEST STREAK</text>',
-        f'<text x="1082" y="256" class="a" font-size="46" fill="{INK}">{stats["best_count"]}</text>',
-        f'<text x="1083" y="276" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">BEST DAY \u00b7 {short_date_no_year(best_day).upper()}</text>',
-        f'<path d="M962 216H1192" stroke="{LINE}" stroke-width="1.5"/>',
-        f'<path d="M1072 136V288" stroke="{LINE}" stroke-width="1.5"/>',
-        f'<path d="M48 306H1192" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<path d="M950 248V400" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<g><title>{esc(total_tip)}</title>'
+        f'<text x="962" y="288" class="a" font-size="46" fill="{ORANGE}">{total}</text>'
+        f'<text x="963" y="308" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">CONTRIBUTIONS</text></g>',
+        f'<g><title>{esc(active_tip)}</title>'
+        f'<text x="1082" y="288" class="a" font-size="46" fill="{INK}">{stats["active_days"]}</text>'
+        f'<text x="1083" y="308" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">ACTIVE DAYS</text></g>',
+        f'<g><title>{esc(streak_tip)}</title>'
+        f'<text x="962" y="368" class="a" font-size="46" fill="{INK}">{stats["longest_streak"]}</text>'
+        f'<text x="963" y="388" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">LONGEST STREAK</text></g>',
+        f'<g><title>{esc(best_tip)}</title>'
+        f'<text x="1082" y="368" class="a" font-size="46" fill="{INK}">{stats["best_count"]}</text>'
+        f'<text x="1083" y="388" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">BEST DAY \u00b7 {short_date_no_year(best_day).upper()}</text></g>',
+        f'<path d="M962 328H1192" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<path d="M1072 248V400" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<path d="M48 418H1192" stroke="{LINE}" stroke-width="1.5"/>',
         render_cumulative(stats),
-        f'<path d="M768 324V506" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<path d="M768 436V618" stroke="{LINE}" stroke-width="1.5"/>',
         render_last7(stats),
         # Footer
-        f'<path d="M48 522H1192" stroke="{LINE}" stroke-width="1.5"/>',
-        f'<text x="48" y="540" class="m" font-size="10" fill="{MUTED}" letter-spacing="1.1">'
-        f'SOURCE: GITHUB GRAPHQL API \u00b7 @{LOGIN.upper()} ONLY \u00b7 SNAPSHOT {snapshot}</text>',
-        f'<text x="1192" y="540" class="mb" font-size="10" fill="{MUTED}" text-anchor="end" '
+        f'<path d="M48 634H1192" stroke="{LINE}" stroke-width="1.5"/>',
+        f'<text x="48" y="652" class="m" font-size="10" fill="{MUTED}" letter-spacing="1.1">'
+        f'SOURCE: GITHUB GRAPHQL API \u00b7 @{LOGIN.upper()} ONLY \u00b7 SNAPSHOT {snapshot} \u00b7 HOVER FOR DETAILS</text>',
+        f'<text x="1192" y="652" class="mb" font-size="10" fill="{MUTED}" text-anchor="end" '
         f'letter-spacing="1.1">KEVXCODE FIELD REPORT / 01</text>',
         '</svg>',
     ]
@@ -901,6 +1188,82 @@ def update_hero(hero_svg: str, stats: dict, today: dt.date) -> str:
     return out
 
 
+def render_readme_today(stats: dict, today_data: dict) -> str:
+    today = stats["today"]
+    total = int(today_data.get("total", stats["today_count"]))
+    counts = today_data.get("counts") or {key: 0 for key, _ in CATEGORIES}
+    repos = today_data.get("repos") or []
+    date_label = f"{WEEKDAYS_SHORT[today.weekday()]} {today.day} {MONTHS_SHORT[today.month - 1]} {today.year}"
+    unit = "contribution" if total == 1 else "contributions"
+    lines = [
+        README_START,
+        "<details>",
+        f"<summary><b>Today · {date_label}: {total} {unit}</b> — click for details</summary>",
+        "",
+        f"- **Commits:** {counts['commits']}",
+        f"- **Code reviews:** {counts['reviews']}",
+        f"- **Issues:** {counts['issues']}",
+        f"- **Pull requests:** {counts['prs']}",
+    ]
+    if repos:
+        bits = [f"`{r['name']}` ({r['total']})" for r in repos[:5]]
+        repo_line = " · ".join(bits)
+        if len(repos) > 5:
+            repo_line += f" · +{len(repos) - 5} more"
+        lines.append(f"- **Repositories today:** {repo_line}")
+    else:
+        lines.append("- **Repositories today:** no @kevxcode repository activity yet today")
+
+    best_day = stats["best_day"]
+    lines.append(
+        f"- **Last 12 months:** {stats['total']} contributions · "
+        f"{stats['active_days']} active days · {stats['longest_streak']}-day longest streak · "
+        f"best day {stats['best_count']} on {short_date_no_year(best_day)}"
+    )
+
+    lines += ["", "**Last 7 days**", "", "| Day | Contributions |", "| --- | ---: |"]
+    for d in reversed(stats["last7"]):
+        date = dt.date.fromisoformat(d["date"])
+        label = f"{WEEKDAYS_SHORT[date.weekday()]} {date.day} {MONTHS_SHORT[date.month - 1]} {date.year}"
+        if date == today:
+            label += " (today)"
+        lines.append(f"| {label} | {d['count']} |")
+
+    active = [d for d in reversed(stats["days"]) if d["count"] > 0]
+    lines += ["", f"**Active days in the last 12 months ({len(active)})**", ""]
+    if active:
+        lines += ["| Day | Contributions |", "| --- | ---: |"]
+        for d in active[:31]:
+            date = dt.date.fromisoformat(d["date"])
+            label = f"{WEEKDAYS_SHORT[date.weekday()]} {date.day} {MONTHS_SHORT[date.month - 1]} {date.year}"
+            lines.append(f"| {label} | {d['count']} |")
+        if len(active) > 31:
+            lines.append("")
+            lines.append(f"+{len(active) - 31} more active days in the chart above.")
+    else:
+        lines.append("No contributions in the last 12 months yet.")
+
+    lines += [
+        "",
+        f"<sub>Live from @kevxcode only · snapshot {short_date(today)}</sub>",
+        "</details>",
+        README_END,
+    ]
+    return "\n".join(lines)
+
+
+def update_readme(readme: str, stats: dict, today_data: dict) -> str:
+    block = render_readme_today(stats, today_data)
+    pattern = re.compile(
+        re.escape(README_START) + r".*?" + re.escape(README_END),
+        flags=re.S,
+    )
+    if not pattern.search(readme):
+        print("WARNING: README today markers not found; skipping README update", file=sys.stderr)
+        return readme
+    return pattern.sub(lambda _match: block, readme, count=1)
+
+
 def main() -> int:
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if not token:
@@ -910,7 +1273,18 @@ def main() -> int:
     collection = fetch_contributions(token)
     stats = compute_stats(collection, today)
 
-    svg = render_svg(stats)
+    try:
+        today_data = fetch_today(token, today)
+    except Exception as exc:
+        print(f"WARNING: could not fetch today's breakdown: {exc}", file=sys.stderr)
+        today_data = {
+            "total": stats["today_count"],
+            "counts": {key: 0 for key, _ in CATEGORIES},
+            "repos": [],
+        }
+    today_data["total"] = max(int(today_data.get("total", 0)), stats["today_count"])
+
+    svg = render_svg(stats, today_data)
     CONTRIB_PATH.write_text(svg, encoding="utf-8", newline="\n")
     print(f"wrote {CONTRIB_PATH} ({len(svg)} chars)")
 
@@ -943,6 +1317,17 @@ def main() -> int:
             print("footer unchanged")
     else:
         print(f"WARNING: missing {FOOTER_PATH}", file=sys.stderr)
+
+    if README_PATH.exists():
+        readme = README_PATH.read_text(encoding="utf-8")
+        new_readme = update_readme(readme, stats, today_data)
+        if new_readme != readme:
+            README_PATH.write_text(new_readme, encoding="utf-8", newline="\n")
+            print(f"updated {README_PATH}")
+        else:
+            print("README unchanged")
+    else:
+        print(f"WARNING: missing {README_PATH}", file=sys.stderr)
     return 0
 
 
