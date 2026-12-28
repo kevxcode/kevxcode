@@ -39,13 +39,13 @@ MUTED = "#8D919B"
 LINE = "#2A2F3A"
 GRID = "#1A1E26"
 TRACK = "#232A35"
-ON_ORANGE = "#121418"
-ORANGE = "#FF4D00"
-ORANGE_D = "#FF8A4C"
-ORANGE_L = "#6E2A0D"
-ORANGE_M = "#B03A0B"
-ORANGE_B = "#EE4F0D"
+ON_DARK = "#0C0E12"
 BLUE = "#5B78FF"
+BLUE_D = "#94A7FF"
+HEAT_L = "#1B2A5E"
+HEAT_M = "#2F469E"
+HEAT_B = "#4D68FF"
+HEAT_H = "#9DB1FF"
 GREEN = "#1DB584"
 GOLD = "#F5B21E"
 
@@ -383,7 +383,7 @@ def level_for(count: int) -> int:
     return 4
 
 
-LEVEL_COLORS = [TRACK, ORANGE_L, ORANGE_M, ORANGE_B, ORANGE_D]
+LEVEL_COLORS = [TRACK, HEAT_L, HEAT_M, HEAT_B, HEAT_H]
 
 
 def base_css() -> str:
@@ -519,10 +519,10 @@ def render_today(stats: dict, today_data: dict) -> str:
     parts: list[str] = [
         f'<g class="today"><title>{esc(tip)}</title>',
         f'<rect x="48" y="118" width="1144" height="96" fill="{PANEL}" stroke="{INK}" stroke-width="1.5"/>',
-        f'<rect x="48" y="118" width="6" height="96" fill="{ORANGE}"/>',
-        f'<text x="70" y="142" class="mb" font-size="11" fill="{ORANGE_D}" letter-spacing="1.5">TODAY</text>',
+        f'<rect x="48" y="118" width="6" height="96" fill="{GREEN}"/>',
+        f'<text x="70" y="142" class="mb" font-size="11" fill="{GREEN}" letter-spacing="1.5">TODAY</text>',
         f'<text x="70" y="158" class="m" font-size="10" fill="{MUTED}" letter-spacing="0.8">{date_label}</text>',
-        f'<text x="70" y="202" class="a" font-size="50" fill="{ORANGE if total > 0 else INK}">{total}</text>',
+        f'<text x="70" y="202" class="a" font-size="50" fill="{GREEN if total > 0 else INK}">{total}</text>',
     ]
     num_w = max(len(str(total)), 1) * 27
     label_x = 70 + num_w + 12
@@ -542,7 +542,7 @@ def render_today(stats: dict, today_data: dict) -> str:
     for i, (key, label) in enumerate(columns):
         x = 320 + i * 110
         value = int(counts.get(key, 0))
-        fill = ORANGE_D if value > 0 else MUTED
+        fill = GREEN if value > 0 else MUTED
         parts.append(
             f'<text x="{x}" y="178" class="a" font-size="28" fill="{fill}">{value}</text>'
         )
@@ -574,7 +574,7 @@ def render_today(stats: dict, today_data: dict) -> str:
             parts.append(
                 f'<g><title>{esc(row_tip)}</title>'
                 f'<text x="780" y="{y}" class="gb" font-size="13" fill="{INK}">{esc(name)}</text>'
-                f'<text x="1176" y="{y + 1}" class="a" font-size="18" fill="{ORANGE_D}" text-anchor="end">{amount}</text>'
+                f'<text x="1176" y="{y + 1}" class="a" font-size="18" fill="{GREEN}" text-anchor="end">{amount}</text>'
                 f'</g>'
             )
     else:
@@ -686,16 +686,16 @@ def render_cumulative(stats: dict) -> str:
     area += [f"L{fmt(x)} {fmt(y)}" for x, y in points]
     area.append(f"L{x_right} {y_bottom}Z")
     line = "M" + "L".join(f"{fmt(x)} {fmt(y)}" for x, y in points)
-    parts.append(f'<path d="{"".join(area)}" fill="{ORANGE}" opacity="0.16"/>')
+    parts.append(f'<path d="{"".join(area)}" fill="{BLUE}" opacity="0.16"/>')
     parts.append(
-        f'<path d="{line}" stroke="{ORANGE}" stroke-width="3" stroke-linejoin="round" fill="none"/>'
+        f'<path d="{line}" stroke="{BLUE}" stroke-width="3" stroke-linejoin="round" fill="none"/>'
     )
     parts.append(
         f'<path d="M{x_left} {y_bottom}H{x_right}" stroke="{INK}" stroke-width="1.5"/>'
     )
     end_x, end_y = points[-1]
     parts.append(
-        f'<circle cx="{fmt(end_x)}" cy="{fmt(end_y)}" r="5.5" fill="{ORANGE}" '
+        f'<circle cx="{fmt(end_x)}" cy="{fmt(end_y)}" r="5.5" fill="{BLUE}" '
         f'stroke="{INK}" stroke-width="2"/>'
     )
     parts.append(
@@ -776,12 +776,12 @@ def render_last7(stats: dict) -> str:
         is_today = date == today
         h = 2.0 if count == 0 else max(2.0, count / max_c * max_h)
         y = 594.0 - h
-        fill = ORANGE if is_today else INK
+        fill = GREEN if is_today else INK
         day_class = "mb" if is_today else "m"
-        day_fill = INK if is_today else MUTED
+        day_fill = GREEN if is_today else MUTED
         tip = day_title(date, count, today)
         today_tag = (
-            f'<text x="{fmt(cx)}" y="624" class="mb" font-size="8" fill="{ORANGE_D}" '
+            f'<text x="{fmt(cx)}" y="624" class="mb" font-size="8" fill="{GREEN}" '
             f'text-anchor="middle" letter-spacing="0.8">TODAY</text>'
             if is_today else ""
         )
@@ -874,7 +874,7 @@ def render_svg(stats: dict, today_data: dict) -> str:
         f'<path d="M23 {height - 16}H16V{height - 23}" fill="none" stroke="{INK}" stroke-width="1.2"/>',
         f'<path d="M{width - 23} {height - 16}H{width - 16}V{height - 23}" fill="none" stroke="{INK}" stroke-width="1.2"/>',
         # Header
-        f'<text x="48" y="86" class="a" font-size="66" fill="{ORANGE}">01</text>',
+        f'<text x="48" y="86" class="a" font-size="66" fill="{BLUE}">01</text>',
         f'<text x="146" y="84" class="a" font-size="52" fill="{INK}">CONTRIBUTION LOG</text>',
         f'<text x="1192" y="58" class="mb" font-size="12" fill="{INK}" text-anchor="end" '
         f'letter-spacing="1.4">LIVE ACTIVITY / @{LOGIN.upper()} ONLY</text>',
@@ -886,7 +886,7 @@ def render_svg(stats: dict, today_data: dict) -> str:
         # Stats panel
         f'<path d="M950 248V400" stroke="{LINE}" stroke-width="1.5"/>',
         f'<g><title>{esc(total_tip)}</title>'
-        f'<text x="962" y="288" class="a" font-size="46" fill="{ORANGE}">{total}</text>'
+        f'<text x="962" y="288" class="a" font-size="46" fill="{BLUE}">{total}</text>'
         f'<text x="963" y="308" class="mb" font-size="9.2" fill="{MUTED}" letter-spacing="0.5">CONTRIBUTIONS</text></g>',
         f'<g><title>{esc(active_tip)}</title>'
         f'<text x="1082" y="288" class="a" font-size="46" fill="{INK}">{stats["active_days"]}</text>'
@@ -914,7 +914,7 @@ def render_svg(stats: dict, today_data: dict) -> str:
     return "".join(parts)
 
 
-LANG_COLORS = [BLUE, ORANGE, GREEN, GOLD, INK, "#7C8698"]
+LANG_COLORS = [BLUE, GOLD, GREEN, INK, BLUE_D, "#7C8698"]
 
 
 def format_bytes(n: int) -> str:
@@ -977,7 +977,7 @@ def render_languages_svg(data: dict, today: dt.date) -> str:
         f'<path d="M23 {height - 16}H16V{height - 23}" fill="none" stroke="{INK}" stroke-width="1.2"/>',
         f'<path d="M{width - 23} {height - 16}H{width - 16}V{height - 23}" fill="none" stroke="{INK}" stroke-width="1.2"/>',
         # Header
-        f'<text x="48" y="86" class="a" font-size="66" fill="{ORANGE}">02</text>',
+        f'<text x="48" y="86" class="a" font-size="66" fill="{GOLD}">02</text>',
         f'<text x="146" y="84" class="a" font-size="52" fill="{INK}">LANGUAGE MIX</text>',
         f'<text x="1192" y="58" class="mb" font-size="12" fill="{INK}" text-anchor="end" '
         f'letter-spacing="1.4">PUBLIC CODE BY BYTES / @{LOGIN.upper()} ONLY</text>',
@@ -1176,7 +1176,7 @@ def update_hero(hero_svg: str, stats: dict, today: dt.date) -> str:
         opacity = "0.28" if count == 0 else "1"
         bars.append(
             f'<rect x="{fmt(x)}" y="{fmt(y)}" width="15" height="{fmt(h)}" '
-            f'fill="{ON_ORANGE}" opacity="{opacity}"/>'
+            f'fill="{ON_DARK}" opacity="{opacity}"/>'
         )
     out, n = re.subn(
         r'<rect x="886(?:\.0)?"[^>]*/>(?:\s*<rect x="[^"]+"[^>]*/>)*\s*(?=<path d="M882 463H1182")',

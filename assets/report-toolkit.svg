@@ -32,15 +32,15 @@
 <path d="M1217 16H1224V23" fill="none" stroke="#F2EFE6" stroke-width="1.2"/>
 <path d="M23 352H16V345" fill="none" stroke="#F2EFE6" stroke-width="1.2"/>
 <path d="M1217 352H1224V345" fill="none" stroke="#F2EFE6" stroke-width="1.2"/>
-<text x="48" y="86" class="a" font-size="66" fill="#FF4D00">03</text>
+<text x="48" y="86" class="a" font-size="66" fill="#1DB584">03</text>
 <text x="146" y="84" class="a" font-size="52" fill="#F2EFE6">TOOLKIT</text>
 <text x="1192" y="58" class="mb" font-size="12" fill="#F2EFE6" text-anchor="end" letter-spacing="1.4">LANGUAGES / TOOLS / PLATFORMS</text>
 <text x="1192" y="78" class="m" font-size="12" fill="#8D919B" text-anchor="end" letter-spacing="1.4">DAILY DRIVERS · ALWAYS EXPANDING</text>
 <path d="M48 104H1192" stroke="#F2EFE6" stroke-width="2"/>
-<rect x="48" y="146" width="8" height="8" fill="#FF4D00"/>
-<text x="66" y="154" class="mb" font-size="11" fill="#FF4D00" letter-spacing="1.4">LANGUAGES</text>
+<rect x="48" y="146" width="8" height="8" fill="#F5B21E"/>
+<text x="66" y="154" class="mb" font-size="11" fill="#F5B21E" letter-spacing="1.4">LANGUAGES</text>
 <rect x="236" y="126" width="94.7" height="48" fill="#14171E" stroke="#F2EFE6" stroke-width="1.5"/>
-<use href="#i-html5" transform="translate(246 139) scale(0.9167)" fill="#E44D26"/>
+<use href="#i-html5" transform="translate(246 139) scale(0.9167)" fill="#F2EFE6"/>
 <text x="276" y="156" class="gb" font-size="16" fill="#F2EFE6">HTML</text>
 <rect x="338.7" y="126" width="81.7" height="48" fill="#14171E" stroke="#F2EFE6" stroke-width="1.5"/>
 <use href="#i-css3" transform="translate(348.7 139) scale(0.9167)" fill="#2E9BF0"/>
@@ -52,7 +52,7 @@
 <use href="#i-python" transform="translate(581.2 139) scale(0.9167)" fill="#4B8BBE"/>
 <text x="611.2" y="156" class="gb" font-size="16" fill="#F2EFE6">Python</text>
 <rect x="687.5" y="126" width="87.8" height="48" fill="#14171E" stroke="#F2EFE6" stroke-width="1.5"/>
-<use href="#i-openjdk" transform="translate(697.5 139) scale(0.9167)" fill="#F89820"/>
+<use href="#i-openjdk" transform="translate(697.5 139) scale(0.9167)" fill="#F5B21E"/>
 <text x="727.5" y="156" class="gb" font-size="16" fill="#F2EFE6">Java</text>
 <rect x="783.3" y="126" width="70.3" height="48" fill="#14171E" stroke="#F2EFE6" stroke-width="1.5"/>
 <use href="#i-csharp" transform="translate(793.3 139) scale(0.9167)" fill="#9B7BFF"/>
@@ -69,7 +69,7 @@
 <rect x="48" y="210" width="8" height="8" fill="#5B78FF"/>
 <text x="66" y="218" class="mb" font-size="11" fill="#5B78FF" letter-spacing="1.4">TOOLS</text>
 <rect x="236" y="190" width="74.1" height="48" fill="#14171E" stroke="#F2EFE6" stroke-width="1.5"/>
-<use href="#i-git" transform="translate(246 203) scale(0.9167)" fill="#F05032"/>
+<use href="#i-git" transform="translate(246 203) scale(0.9167)" fill="#F2EFE6"/>
 <text x="276" y="220" class="gb" font-size="16" fill="#F2EFE6">Git</text>
 <rect x="318.1" y="190" width="104.7" height="48" fill="#14171E" stroke="#F2EFE6" stroke-width="1.5"/>
 <use href="#i-github" transform="translate(328.1 203) scale(0.9167)" fill="#F2EFE6"/>
@@ -95,7 +95,7 @@
 <use href="#i-unity" transform="translate(246 267) scale(0.9167)" fill="#F2EFE6"/>
 <text x="276" y="284" class="gb" font-size="16" fill="#F2EFE6">Unity</text>
 <rect x="338" y="254" width="111.7" height="48" fill="#14171E" stroke="#F2EFE6" stroke-width="1.5"/>
-<use href="#i-blender" transform="translate(348 267) scale(0.9167)" fill="#E87D0D"/>
+<use href="#i-blender" transform="translate(348 267) scale(0.9167)" fill="#F5B21E"/>
 <text x="378" y="284" class="gb" font-size="16" fill="#F2EFE6">Blender</text>
 <rect x="457.7" y="254" width="121.4" height="48" fill="#14171E" stroke="#F2EFE6" stroke-width="1.5"/>
 <use href="#i-windows11" transform="translate(467.7 267) scale(0.9167)" fill="#2CA0F2"/>
