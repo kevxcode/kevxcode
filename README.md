@@ -20,20 +20,20 @@
 
 <!-- TODAY:START -->
 <details>
-<summary><b>Today · Mon 28 Dec 2026: 45 contributions</b> — click for details</summary>
+<summary><b>Today · Mon 28 Dec 2026: 47 contributions</b> — click for details</summary>
 
-- **Commits:** 45
+- **Commits:** 47
 - **Code reviews:** 0
 - **Issues:** 0
 - **Pull requests:** 0
-- **Repositories today:** `kevxcode/kevxcode` (45)
-- **Last 12 months:** 197 contributions · 9 active days · 5-day longest streak · best day 50 on 26 DEC
+- **Repositories today:** `kevxcode/kevxcode` (46) · `kevxcode/awesome-websites` (1)
+- **Last 12 months:** 199 contributions · 9 active days · 5-day longest streak · best day 50 on 26 DEC
 
 **Last 7 days**
 
 | Day | Contributions |
 | --- | ---: |
-| Mon 28 Dec 2026 (today) | 45 |
+| Mon 28 Dec 2026 (today) | 47 |
 | Sun 27 Dec 2026 | 49 |
 | Sat 26 Dec 2026 | 50 |
 | Fri 25 Dec 2026 | 23 |
@@ -45,7 +45,7 @@
 
 | Day | Contributions |
 | --- | ---: |
-| Mon 28 Dec 2026 | 45 |
+| Mon 28 Dec 2026 | 47 |
 | Sun 27 Dec 2026 | 49 |
 | Sat 26 Dec 2026 | 50 |
 | Fri 25 Dec 2026 | 23 |
@@ -73,13 +73,13 @@
 
 <p align="center">
   <a href="https://github.com/kevxcode/awesome-websites">
-    <img src="assets/work-awesome-websites.svg" width="100%" alt="Project 01: awesome-websites — a hand-curated directory of 144 useful, inspiring and trustworthy websites in ten categories" />
+    <img src="assets/work-awesome-websites.svg" width="100%" alt="Project 01: awesome-websites — a hand-curated directory of 160 useful, inspiring and trustworthy websites in ten categories, open source under the MIT license, with 3 stars and 5 forks on GitHub" />
   </a>
 </p>
 
 <p align="center">
   <a href="https://github.com/kevxcode/GitHub-Balance-Tracker">
-    <img src="assets/work-balance-tracker.svg" width="100%" alt="Project 02: GitHub-Balance-Tracker — a daily visual log of GitWorth estimates for @kevxcode" />
+    <img src="assets/work-balance-tracker.svg" width="100%" alt="Project 02: GitHub-Balance-Tracker — a daily visual log of GitWorth estimates for @kevxcode with a live dashboard, open source under the MIT license, with 2 stars and 1 fork on GitHub" />
   </a>
 </p>
 

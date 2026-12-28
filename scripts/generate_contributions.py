@@ -30,22 +30,24 @@ FOOTER_PATH = ASSETS / "report-footer.svg"
 README_PATH = ROOT / "README.md"
 REV = "08"
 
-# Editorial field-report palette (non-seasonal)
-BG = "#F3EFE4"
-PANEL = "#FAF7F0"
-INK = "#121418"
-INK2 = "#2B2E35"
-MUTED = "#6C6F76"
-LINE = "#D9D3C4"
-GRID = "#E6E0D1"
+# Editorial field-report palette (dark edition, non-seasonal)
+BG = "#0C0E12"
+PANEL = "#14171E"
+INK = "#F2EFE6"
+INK2 = "#C7C4BC"
+MUTED = "#8D919B"
+LINE = "#2A2F3A"
+GRID = "#1A1E26"
+TRACK = "#232A35"
+ON_ORANGE = "#121418"
 ORANGE = "#FF4D00"
-ORANGE_D = "#C93A00"
-ORANGE_L = "#FFC9A3"
-ORANGE_M = "#FF9F63"
-ORANGE_B = "#FF6B2C"
-BLUE = "#1F3BFF"
-GREEN = "#0B7A53"
-GOLD = "#D99A00"
+ORANGE_D = "#FF8A4C"
+ORANGE_L = "#6E2A0D"
+ORANGE_M = "#B03A0B"
+ORANGE_B = "#EE4F0D"
+BLUE = "#5B78FF"
+GREEN = "#1DB584"
+GOLD = "#F5B21E"
 
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
           "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -381,7 +383,7 @@ def level_for(count: int) -> int:
     return 4
 
 
-LEVEL_COLORS = ["#E1D9C6", ORANGE_L, ORANGE_M, ORANGE_B, ORANGE_D]
+LEVEL_COLORS = [TRACK, ORANGE_L, ORANGE_M, ORANGE_B, ORANGE_D]
 
 
 def base_css() -> str:
@@ -392,9 +394,9 @@ def base_css() -> str:
         ".m{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:500}"
         ".mb{font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace;font-weight:700}"
         ".day rect{transition:stroke .12s ease,stroke-width .12s ease}"
-        ".day:hover rect{stroke:#121418;stroke-width:1.5}"
+        f".day:hover rect{{stroke:{INK};stroke-width:1.5}}"
         ".bar rect{transition:stroke .12s ease,stroke-width .12s ease}"
-        ".bar:hover rect{stroke:#121418;stroke-width:1.5}"
+        f".bar:hover rect{{stroke:{INK};stroke-width:1.5}}"
         ".wk path{opacity:0;transition:opacity .12s ease}"
         ".wk:hover path{opacity:0.55}"
     ) + font_css()
@@ -912,7 +914,7 @@ def render_svg(stats: dict, today_data: dict) -> str:
     return "".join(parts)
 
 
-LANG_COLORS = [BLUE, ORANGE, GREEN, GOLD, INK, "#9C9A93"]
+LANG_COLORS = [BLUE, ORANGE, GREEN, GOLD, INK, "#7C8698"]
 
 
 def format_bytes(n: int) -> str:
@@ -1008,7 +1010,7 @@ def render_languages_svg(data: dict, today: dt.date) -> str:
                 offset += seg
     else:
         parts.append(
-            f'<circle cx="256" cy="268" r="90" fill="none" stroke="#E9DFC9" stroke-width="48"/>'
+            f'<circle cx="256" cy="268" r="90" fill="none" stroke="{TRACK}" stroke-width="48"/>'
         )
 
     parts += [
@@ -1045,7 +1047,7 @@ def render_languages_svg(data: dict, today: dt.date) -> str:
                 f'text-anchor="end">{row["pct"]:.1f}%</text>'
             )
             parts.append(
-                f'<rect x="520" y="{row_y + 11}" width="672" height="9" fill="#E5DFD1"/>'
+                f'<rect x="520" y="{row_y + 11}" width="672" height="9" fill="{TRACK}"/>'
             )
             parts.append(
                 f'<rect x="520" y="{row_y + 11}" width="{fmt(bar_w)}" height="9" fill="{row["color"]}"/>'
@@ -1174,7 +1176,7 @@ def update_hero(hero_svg: str, stats: dict, today: dt.date) -> str:
         opacity = "0.28" if count == 0 else "1"
         bars.append(
             f'<rect x="{fmt(x)}" y="{fmt(y)}" width="15" height="{fmt(h)}" '
-            f'fill="{INK}" opacity="{opacity}"/>'
+            f'fill="{ON_ORANGE}" opacity="{opacity}"/>'
         )
     out, n = re.subn(
         r'<rect x="886(?:\.0)?"[^>]*/>(?:\s*<rect x="[^"]+"[^>]*/>)*\s*(?=<path d="M882 463H1182")',
